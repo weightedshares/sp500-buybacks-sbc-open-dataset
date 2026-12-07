@@ -1,0 +1,18 @@
+{
+  "verifiedAt": "2026-12-07T07:55:30.476Z",
+  "healthEndpoint": "https://weightedshares.com/api/health?strict=1",
+  "serviceStatus": "healthy",
+  "syncedCompanies": 151,
+  "annualRows": 7610,
+  "quarterlyRows": 3896,
+  "insiderTransactionRows": 21786,
+  "newestFlagshipSyncAt": "2026-12-07T02:32:56.454Z",
+  "mcpCheck": {
+    "ok": true,
+    "status": 200,
+    "toolCount": 5
+  },
+  "openDatasetIssuers": 50,
+  "openDatasetAnnualRows": 250,
+  "methodologyUrl": "https://weightedshares.com/methodology"
+}

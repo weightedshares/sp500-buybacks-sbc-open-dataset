@@ -1,0 +1,28 @@
+WeightedShares Custom 1-Company SEC Dilution & True FCF Calculator (Interactive Template)
+Pre-filled with real FY2022-FY2026 AAPL SEC 10-K values — Edit Highlighted Inputs | https://weightedshares.com | https://weightedshares.com/methodology
+Input / Audit Metric,Value,Cell Type,SEC Accounting Rule & Formula Explanation
+Company Ticker,AAPL,Editable Input,Any USD 10-K issuer ticker (default seeded from real SEC 10-K record).
+"FCF Applicability Switch (""Standard"" or ""Financial/REIT"")",Standard,Editable Input,"Set to ""Financial/REIT"" for banks, insurers, brokerages, and REITs to automatically suppress True FCF to ""N/A"". Keep ""Standard"" for capital-light networks (V, MA, SPGI, ICE, MCO)."
+Start Weighted-Avg Diluted Shares (M),16325.82,Editable Input,Period-average diluted EPS denominator from earliest fiscal year (strictly separate from cover-page shares).
+Latest Weighted-Avg Diluted Shares (M),14720.31,Editable Input,Period-average diluted EPS denominator from latest fiscal year.
+Latest Cover-Page Shares Outstanding (M),14532.18,Editable Input,Point-in-time cover-page share count (dei:EntityCommonStockSharesOutstanding); never substituted for diluted shares.
+Latest Annual Revenue ($M),478834,Editable Input,GAAP USD revenue from latest 10-K income statement.
+Latest Operating Cash Flow ($M),145097,Editable Input,"Cash provided by operating activities (USD). Ignored when FCF Applicability = ""Financial/REIT""."
+Latest Capital Expenditures ($M),9041,Editable Input,"Payments for property, plant & equipment (entered as positive USD outflow)."
+Latest GAAP Stock-Based Compensation ($M),13789,Editable Input,Non-cash GAAP SBC expense from cash flow statement.
+Latest Cash Share Buybacks ($M),86390,Editable Input,Cash paid to repurchase common stock; strictly separate from RSU tax withholding.
+Latest RSU Tax Withholding Cash Outflow ($M),6793,Editable Input,Employee equity tax settlement cash outflow; NEVER added to Cash Buybacks.
+Elapsed Fiscal Years (Start -> Latest),4,Editable Input,"Number of compounding intervals between Start and Latest fiscal years (e.g., 4 for FY2022 -> FY2026)."
+LIVE FORMULA OUTPUTS (SEC-Compliant Audit Metrics),,Formula,All formulas update automatically when yellow inputs change.
+Net Diluted Share Change (%),"=IF(AND(ISNUMBER(B6),ISNUMBER(B7),B6>0),(B7-B6)/B6,""N/A"")",Live Formula,(Latest Diluted - Start Diluted) / Start Diluted.
+Annualized Diluted Share CAGR (%),"=IF(AND(ISNUMBER(B6),ISNUMBER(B7),ISNUMBER(B15),B6>0,B7>0,B15>0),(B7/B6)^(1/B15)-1,""N/A"")",Live Formula,Compound annual change in period-average diluted shares.
+Cover-Page vs. Diluted Share Gap (%),"=IF(AND(ISNUMBER(B7),ISNUMBER(B8),B7>0,B8>0),(B8-B7)/B7,""N/A"")",Live Formula,Point-in-time cover shares vs. period-average diluted shares divergence check.
+Standard FCF (OCF - CapEx) ($M),"=IF(B5=""Financial/REIT"",""N/A"",IF(AND(ISNUMBER(B10),ISNUMBER(B11)),B10-B11,""N/A""))",Live Formula,"Automatically returns ""N/A"" when B5 = ""Financial/REIT""."
+True FCF (Standard FCF - GAAP SBC) ($M),"=IF(B5=""Financial/REIT"",""N/A"",IF(AND(ISNUMBER(B20),ISNUMBER(B12)),B20-B12,""N/A""))",Live Formula,"Cash flow after treating non-cash GAAP SBC as an economic cash cost; ""N/A"" for Financials/REITs."
+GAAP SBC % of Revenue,"=IF(AND(ISNUMBER(B9),ISNUMBER(B12),B9>0),B12/B9,""N/A"")",Live Formula,Non-cash SBC expense relative to GAAP revenue.
+GAAP SBC % of Standard FCF,"=IF(B5=""Financial/REIT"",""N/A"",IF(AND(ISNUMBER(B20),ISNUMBER(B12),B20>0),B12/B20,""N/A""))",Live Formula,"Share of Standard FCF absorbed by GAAP SBC; ""N/A"" for Financials/REITs or non-positive FCF."
+True FCF Margin (%),"=IF(B5=""Financial/REIT"",""N/A"",IF(AND(ISNUMBER(B21),ISNUMBER(B9),B9>0),B21/B9,""N/A""))",Live Formula,"True FCF divided by GAAP Revenue; ""N/A"" for Financials/REITs."
+Cash Buybacks / GAAP SBC Ratio (x) — Contextual Only,"=IF(AND(ISNUMBER(B12),ISNUMBER(B13),B12>0),B13/B12,""N/A"")",Live Formula,Cash buybacks (Col B13 ONLY — excludes RSU tax in B14) divided by GAAP SBC. Contextual only; not direct share-count causality.
+
+Attribution: WeightedShares — https://weightedshares.com | SEC Methodology: https://weightedshares.com/methodology
+Disclaimer: Educational SEC accounting calculator only. Never sum Buybacks + RSU Tax Withholding and never compute implied average buyback price. Not investment advice.

@@ -1,12 +1,12 @@
 {
-  "verifiedAt": "2026-12-07T09:35:09.244Z",
-  "releaseVersion": "1.1.0",
+  "verifiedAt": "2026-12-07T17:36:27.768Z",
+  "releaseVersion": "1.2.0",
   "healthEndpoint": "https://weightedshares.com/api/health?strict=1",
   "serviceStatus": "healthy",
   "syncedCompanies": 151,
-  "annualRowsLiveDb": 7623,
+  "annualRowsLiveDb": 7691,
   "insiderTransactionRowsLiveDb": 21786,
-  "newestFlagshipSyncAt": "2026-12-07T09:30:13.450Z",
+  "newestFlagshipSyncAt": "2026-12-07T17:31:22.252Z",
   "mcpCheck": {
     "ok": true,
     "status": 200,
@@ -18,6 +18,10 @@
     "gicsSectorMedians": 11,
     "flagshipSubsetRows": 142,
     "top50WorkbookRows": 50,
+    "sp500FootnotesRows": 535,
+    "sp500FootnotesPositiveAuth": 390,
+    "sp500FootnotesAsrCount": 48,
+    "sp500FootnotesRsuFoldedCount": 124,
     "crossFileParityVerified": true
   },
   "methodologyUrl": "https://weightedshares.com/methodology"

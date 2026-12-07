@@ -3,8 +3,9 @@
 [![Weekly SEC Sync](https://github.com/weightedshares/sp500-buybacks-sbc-open-dataset/actions/workflows/weekly-sec-sync.yml/badge.svg)](https://github.com/weightedshares/sp500-buybacks-sbc-open-dataset/actions/workflows/weekly-sec-sync.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Coverage: 498 S&P 500 | 2,476 SEC 10-K Rows](https://img.shields.io/badge/Coverage-498%20S%26P%20500%20%7C%202%2C476%2010--K%20Rows-green.svg)](data/sp500-full-5y-summary.csv)
+[![10-K Footnotes: 535 Issuers | 1,815 Verbatim SEC Quotes](https://img.shields.io/badge/10--K%20Footnotes-535%20Issuers%20%7C%20100%25%20SEC%20Verbatim-0ea5e9.svg)](data/sp500_10k_footnotes_latest.csv)
 
-Open, audited **Full S&P 500 SEC EDGAR `10-K`** dataset (**498 CIK-deduplicated USD `10-K` constituents · 2,476 annual SEC filings · 11 GICS sector medians**) comparing **Cash Buybacks, Stock-Based Compensation (SBC), RSU Tax Withholdings, Cover-Page vs. Weighted-Average Diluted Shares, and SBC-Adjusted Free Cash Flow (`FCF - SBC`)**, shipped in **RFC-4180 CSV + Snappy Apache Parquet** alongside a **1,121-formula multi-tab Excel/Google Sheets workbook**, live `=IMPORTDATA` feeds, runnable DuckDB / Python / MCP scripts, and a curated SEC EDGAR & capital-allocation library.
+Open, audited **Full S&P 500 SEC EDGAR `10-K` / `20-F`** dataset (**498 CIK-deduplicated USD `10-K` constituents · 2,476 annual SEC filings · 11 GICS sector medians · 535-issuer Deep Footnote Forensics with 1,815 verbatim SEC substring citations**) comparing **Cash Buybacks, Stock-Based Compensation (SBC), RSU Tax Withholdings, Remaining Buyback Authorizations, Accelerated Share Repurchases (ASR), Hidden Warrant / M&A Overhang, Cover-Page vs. Weighted-Average Diluted Shares, and SBC-Adjusted Free Cash Flow (`FCF - SBC`)**, shipped in **RFC-4180 CSV + Snappy Apache Parquet** alongside a **1,121-formula multi-tab Excel/Google Sheets workbook**, live `=IMPORTDATA` feeds, runnable DuckDB / Python / MCP scripts, and a curated SEC EDGAR & capital-allocation library.
 
 - **Live Screener & 10,400+ SEC Company Audits**: [https://weightedshares.com](https://weightedshares.com)
 - **SEC Accounting Guardrails & Methodology**: [https://weightedshares.com/methodology](https://weightedshares.com/methodology)
@@ -20,6 +21,7 @@ Open, audited **Full S&P 500 SEC EDGAR `10-K`** dataset (**498 CIK-deduplicated 
 
 - [Dataset Catalog (CSV, Parquet & 1,121-Formula Workbook)](#dataset-catalog-csv-parquet--1121-formula-workbook)
 - [Quick Start: Google Sheets, Python & DuckDB](#quick-start-google-sheets-python--duckdb)
+- [Remaining Buyback Authorization, ASR, RSU Tax Policy & Hidden Warrant / M&A Overhang](#remaining-buyback-authorization-asr-rsu-tax-policy--hidden-warrant--ma-overhang)
 - [Live Audited 498 S&P 500 Sector Medians & Leaderboards](#live-audited-498-sp-500-sector-medians--leaderboards)
 - [The 7 Hard SEC Accounting Iron Laws Enforced](#the-7-hard-sec-accounting-iron-laws-enforced)
 - [Runnable Analysis Scripts (Python, DuckDB SQL, Node MCP)](#runnable-analysis-scripts-python-duckdb-sql-node-mcp)
@@ -41,6 +43,7 @@ Open, audited **Full S&P 500 SEC EDGAR `10-K`** dataset (**498 CIK-deduplicated 
 | [`data/sp500-151-flagship-summary.csv`](data/sp500-151-flagship-summary.csv) | RFC-4180 CSV | **142 / 151 flagship** | Covered WeightedShares flagship roster (`130` S&P 500 + `12` non-S&P 500 USD `10-K` tech issuers) in unified schema |
 | [`data/latest-top50-summary.csv`](data/latest-top50-summary.csv) | RFC-4180 CSV | **Top 50 roster** | Top 50 workbook roster in exact unified canonical summary schema |
 | [`data/annual-ledger-top50.csv`](data/annual-ledger-top50.csv) | RFC-4180 CSV | **250 annual rows** | Top 50 annual SEC `10-K` audit trail in exact unified annual ledger schema |
+| [`data/sp500_10k_footnotes_latest.csv`](data/sp500_10k_footnotes_latest.csv) | RFC-4180 CSV | **535 issuers** (20 cols) | **NEW (`v1.2.0`)**: SEC `10-K` (524) & `20-F` (11) deep footnote forensics — remaining buyback authorizations (`$1.69T` across 390 issuers), ASR contracts (48), RSU tax folding policy (`124 folded` / `232 separate`), hidden warrant & M&A overhang notes (200), anti-dilutive excluded shares (345), and `1,815/1,815` verbatim SEC substring quotes |
 | [`workbook/weightedshares-sp500-top50-dilution.xlsx`](workbook/weightedshares-sp500-top50-dilution.xlsx) | OOXML `.xlsx` | **3 tabs · 1,121 formulas** | Interactive Excel/Google Sheets workbook (`Summary_5Y_Top50`, `Annual_SEC_Audit_Trail`, `Custom_Ticker_Calculator` + [`workbook/README.md`](workbook/README.md)) |
 
 ---
@@ -58,6 +61,12 @@ Pull all **11 GICS sector medians** into a second tab:
 
 ```excel
 =IMPORTDATA("https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/sp500-gics-sector-medians.csv")
+```
+
+Or pull the **535-Issuer SEC 10-K/20-F Deep Footnote Forensics** dataset (remaining buyback authorizations, ASR contracts, RSU tax policy, hidden warrant & M&A overhang, verbatim SEC quotes):
+
+```excel
+=IMPORTDATA("https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/sp500_10k_footnotes_latest.csv")
 ```
 
 Or pull the **Top 50** unified summary (`latest-top50-summary.csv`) or **250-row Top 50 annual ledger** (`annual-ledger-top50.csv`):
@@ -89,10 +98,76 @@ LIMIT 15;
 
 ---
 
+## Remaining Buyback Authorization, ASR, RSU Tax Policy & Hidden Warrant / M&A Overhang
+
+Most equity databases stop at XBRL summary tables and miss critical footnote disclosures buried in Item 5 and Item 8 of SEC `10-K` / `20-F` filings. [`data/sp500_10k_footnotes_latest.csv`](data/sp500_10k_footnotes_latest.csv) covers **535 issuers** (all **498** S&P 500 USD `10-K` constituents + **151** WeightedShares flagship rosters + **11** Form `20-F` foreign benchmarks) with **`1,815/1,815` verbatim SEC substring citations** (100% `verified`, deterministic magnitude-audited against SEC quotes and iXBRL scale factors, MIT-licensed).
+
+### Dataset Coverage Snapshot (535 Verified SEC Filings)
+
+| Footnote Dimension | Coverage | What It Exposes |
+|---|---|---|
+| **Remaining Buyback Authorization (`remaining_auth_usd`)** | **390** active issuers (**`$1.69T`** total) + **4** explicit `$0` | Non-binding board repurchase ceiling remaining as of filing date, expiration date, and verbatim SEC quote (distinct from actual cash executed) |
+| **Accelerated Share Repurchases (`has_asr`, `asr_summary`)** | **48** issuers | Upfront bank ASR notional payments, collar/settlement windows, and shares delivered & retired |
+| **RSU Tax Withholding Policy (`rsu_tax_folded_into_repurchases`)** | **232** `separate` · **124** `folded` · **144** `not_disclosed` · **35** `unclear` | Identifies companies (e.g., `MSFT`) that fold employee RSU net-share tax settlements into headline common stock repurchases per Guardrail #2 |
+| **Hidden Warrant, Multi-Class & M&A Overhang (`ma_or_split_note`)** | **200** issuers | Stock-for-stock M&A issuances, customer/strategic equity warrants, spin-offs, splits, and multi-class conversion mechanics |
+| **Anti-Dilutive Excluded Securities (`antidilutive_excluded_shares`)** | **345** issuers | Unvested RSUs, options, warrants, or convertibles excluded from GAAP diluted EPS denominator |
+
+### Notable Footnote Forensics Callouts (Live on WeightedShares)
+
+- [**AAPL**](https://weightedshares.com/companies/aapl) (`$114.0B` remaining auth as of `2026-09-26`): Entered into **`$10.0B` Accelerated Share Repurchases (ASRs)** in May 2026 (completed Aug 2026, `33M` shares delivered & retired); RSU tax withholdings reported `separate` from open-market buybacks.
+- [**AMD**](https://weightedshares.com/companies/amd) (`$9.4B` remaining auth): Discloses **9M shares** issued for the ZT Systems acquisition plus an October 2025 **warrant issued to OpenAI OpCo, LLC for up to 160 million common shares at `$0.01/share`**, alongside `9M` anti-dilutive excluded shares.
+- [**MSFT**](https://weightedshares.com/companies/msft) (`$40.6B` remaining of `$60.0B` program, no expiration): Explicitly `folded` — employee RSU tax settlements are folded into common stock repurchases under Microsoft's 10-K accounting policy.
+- [**JPM**](https://weightedshares.com/companies/jpm) (`$33.423B` remaining under `$50B` July 2025 board authorization): Tracked alongside bank-sector capital-return rules (industrial FCF intentionally `N/A`).
+- [**PLTR**](https://weightedshares.com/companies/pltr) (`$860.8M` remaining as of `2025-12-31`): Footnote explicitly flags **`Terminated in January 2026`** — catching stale buyback headlines that miss post-year-end program termination.
+
+### Top 10 Remaining Board Buyback Authorizations (Audited SEC 10-K Footnotes)
+
+_Non-binding board authorization ceilings as disclosed in each issuer's latest SEC `10-K` filing — distinct from actual cash repurchases executed. Historical SEC facts only — not investment advice._
+
+| # | Ticker | Company | Remaining Auth | As-Of Date | Filed Date | ASR Active | RSU Tax Policy | Program Expiry |
+|---:|---|---|---:|---|---|---|---|---|
+| 1 | [**AAPL**](https://weightedshares.com/companies/aapl) | Apple Inc. | $114.0B | `2026-09-26` | `2026-11-03` | Yes (`$10.0B`) | `separate` | Not specified |
+| 2 | [**GOOGL**](https://weightedshares.com/companies/googl) | Alphabet Inc. | $69.5B | `2025-12-31` | `2026-02-05` | No | `separate` | No expiration date |
+| 3 | [**NVDA**](https://weightedshares.com/companies/nvda) | NVIDIA Corp. | $58.5B | `2026-01-25` | `2026-02-25` | No | `separate` | Without expiration |
+| 4 | [**CRM**](https://weightedshares.com/companies/crm) | Salesforce, Inc. | $50.0B | `February 2026` | `2026-03-02` | No | `separate` | No fixed expiration date |
+| 5 | [**MSFT**](https://weightedshares.com/companies/msft) | Microsoft Corp. | $40.6B | `2026-06-30` | `2026-07-29` | No | `folded` | No expiration date |
+| 6 | [**CVX**](https://weightedshares.com/companies/cvx) | Chevron Corp. | $36.5B | `2025-12-31` | `2026-02-24` | No | `unclear` | No fixed expiration date |
+| 7 | [**MU**](https://weightedshares.com/companies/mu) | Micron Technology | $35.2B | `2026-10-08` | `2026-10-09` | No | `separate` | No expiration date |
+| 8 | [**JPM**](https://weightedshares.com/companies/jpm) | JPMorgan Chase & Co. | $33.4B | `2025-12-31` | `2026-02-13` | No | `not_disclosed` | Not specified |
+| 9 | [**GS**](https://weightedshares.com/companies/gs) | Goldman Sachs Group | $32.0B | `2025-12-31` | `2026-02-25` | No | `separate` | No set expiration date |
+| 10 | [**WFC**](https://weightedshares.com/companies/wfc) | Wells Fargo & Co. | $29.8B | `2025-12-31` | `2026-02-24` | No | `not_disclosed` | Does not expire |
+
+### Direct Google Sheets & Python Usage
+
+Load all 535 SEC footnote records directly into Google Sheets (`sheets.new`, cell `A1`):
+
+```excel
+=IMPORTDATA("https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/sp500_10k_footnotes_latest.csv")
+```
+
+Filter all `124` issuers that fold RSU tax withholdings into headline buybacks (or all `48` ASR issuers) in Python:
+
+```python
+import pandas as pd
+
+fn = pd.read_csv(
+    "https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/sp500_10k_footnotes_latest.csv"
+)
+folded = fn[fn["rsu_tax_folded_into_repurchases"] == "folded"][
+    ["ticker", "company_name", "remaining_auth_usd", "filed_date", "filing_url"]
+]
+print(f"Issuers folding RSU tax into buybacks: {len(folded)}")
+print(folded.head(10))
+```
+
+_Every issuer's full footnote breakdown, verbatim SEC quote cards, and EDGAR filing links are also live across all 535 company pages (`https://weightedshares.com/companies/<ticker>`), `/api/companies`, and the public read-only MCP endpoint (`https://weightedshares.com/mcp`)._
+
+---
+
 ## Live Audited 498 S&P 500 Sector Medians & Leaderboards
 
 <!-- AUTO-LEADERBOARD:START -->
-> **Last Weekly Verification (UTC)**: `2026-12-07T09:35:09.244Z` · **Live SEC EDGAR Engine**: `healthy` (151 flagship issuers synced live, 7,623 annual SEC rows, 21,786 Form 4 rows, latest sync `2026-12-07T09:30:13.450Z`) · **MCP Endpoint**: online (5 tools)
+> **Last Weekly Verification (UTC)**: `2026-12-07T17:36:27.768Z` · **Live SEC EDGAR Engine**: `healthy` (151 flagship issuers synced live, 7,691 annual SEC rows, 21,786 Form 4 rows, latest sync `2026-12-07T17:31:22.252Z`) · **MCP Endpoint**: online (5 tools)
 > **Single-Window Open Release (`v1.1.0`)**: **498 S&P 500 USD `10-K` constituents** (2,476 annual SEC filing rows · 385 Standard FCF / 81 Financial-REIT `N/A`) — **100% cross-file parity (`< 1e-9`)** verified across `sp500-full-5y-summary.csv/.parquet`, `sp500-151-flagship-summary.csv`, `latest-top50-summary.csv`, and the 1,121-formula `.xlsx` workbook.
 
 ### 1. S&P 500 GICS Sector Medians (All 11 Sectors · 498 Constituents)

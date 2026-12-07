@@ -12,6 +12,7 @@
  *      - data/sp500-151-flagship-summary.csv            (142 covered WeightedShares flagship tickers)
  *      - data/latest-top50-summary.csv                  (50 workbook roster, unified schema)
  *      - data/annual-ledger-top50.csv                   (250 Top 50 annual SEC 10-K rows)
+ *      - data/sp500_10k_footnotes_latest.csv            (535-company SEC 10-K/20-F deep footnote forensics)
  * 3. Enforces hard cross-file parity (< 1e-9) and Financial/REIT N/A accounting invariants.
  * 4. Refreshes data/live-health-snapshot.json and the AUTO-LEADERBOARD block in README.md
  *    (11 GICS Sector Medians + Top 10 S&P 500 Net Cannibals + Top 10 S&P 500 Net Diluters).
@@ -195,6 +196,33 @@ function verifyCrossFileParity(fullRows, flagshipRows, top50Rows, sectorRows) {
   }
 }
 
+function verifyFootnotesDataset(footnoteRows, footnoteRaw) {
+  if (footnoteRows.length < 530) {
+    throw new Error(`Expected >= 530 issuers in sp500_10k_footnotes_latest.csv, found ${footnoteRows.length}`);
+  }
+  if (footnoteRaw.includes("utm_")) {
+    throw new Error("SEC dataset hygiene violation: utm_ parameter detected in sp500_10k_footnotes_latest.csv");
+  }
+  const seen = new Set();
+  for (const r of footnoteRows) {
+    if (!r.ticker) throw new Error("Missing ticker in sp500_10k_footnotes_latest.csv");
+    if (seen.has(r.ticker)) throw new Error(`Duplicate ticker ${r.ticker} in sp500_10k_footnotes_latest.csv`);
+    seen.add(r.ticker);
+    if (r.verification_status !== "verified") {
+      throw new Error(`Unverified footnote row for ${r.ticker}: ${r.verification_status}`);
+    }
+    if (!r.primary_source_quote || !r.filing_url) {
+      throw new Error(`Missing SEC verbatim citation or filing URL for ${r.ticker}`);
+    }
+    if (r.remaining_auth_usd !== "") {
+      const n = Number(r.remaining_auth_usd);
+      if (!Number.isFinite(n) || n < 0) {
+        throw new Error(`Invalid remaining_auth_usd for ${r.ticker}: ${r.remaining_auth_usd}`);
+      }
+    }
+  }
+}
+
 function summarizeAttribution(r) {
   const parts = [];
   if (r.ma_event_note) {
@@ -317,13 +345,21 @@ async function main() {
   const top50Rows = loadCsvObjects(path.join(DATA_DIR, "latest-top50-summary.csv"));
   const sectorRows = loadCsvObjects(path.join(DATA_DIR, "sp500-gics-sector-medians.csv"));
   const annualLines = fs.readFileSync(path.join(DATA_DIR, "sp500-full-annual-ledger.csv"), "utf8").trim().split(/\r?\n/).length - 1;
+  const footnotePath = path.join(DATA_DIR, "sp500_10k_footnotes_latest.csv");
+  const footnoteRaw = fs.readFileSync(footnotePath, "utf8");
+  const footnoteRows = loadCsvObjects(footnotePath);
 
   verifyCrossFileParity(fullRows, flagshipRows, top50Rows, sectorRows);
+  verifyFootnotesDataset(footnoteRows, footnoteRaw);
+
+  const footnotesPositiveAuth = footnoteRows.filter((r) => Number(r.remaining_auth_usd) > 0).length;
+  const footnotesAsrCount = footnoteRows.filter((r) => r.has_asr === "true").length;
+  const footnotesRsuFoldedCount = footnoteRows.filter((r) => r.rsu_tax_folded_into_repurchases === "folded").length;
 
   const verifiedAt = new Date().toISOString();
   const healthSnapshot = {
     verifiedAt,
-    releaseVersion: "1.1.0",
+    releaseVersion: "1.2.0",
     healthEndpoint: HEALTH_URL,
     serviceStatus: health.status,
     syncedCompanies: health.syncedCompanies,
@@ -337,6 +373,10 @@ async function main() {
       gicsSectorMedians: sectorRows.length,
       flagshipSubsetRows: flagshipRows.length,
       top50WorkbookRows: top50Rows.length,
+      sp500FootnotesRows: footnoteRows.length,
+      sp500FootnotesPositiveAuth: footnotesPositiveAuth,
+      sp500FootnotesAsrCount: footnotesAsrCount,
+      sp500FootnotesRsuFoldedCount: footnotesRsuFoldedCount,
       crossFileParityVerified: true,
     },
     methodologyUrl: "https://weightedshares.com/methodology",
@@ -351,7 +391,7 @@ async function main() {
   updateReadme(mdBlock);
 
   console.log(
-    `Verified WeightedShares v1.1.0 parity: ${fullRows.length} S&P 500 issuers (${annualLines} annual rows), ${sectorRows.length} GICS sectors, ${flagshipRows.length} flagship rows, ${top50Rows.length} Top 50 rows; live DB healthy (${health.syncedCompanies} flagship issuers).`
+    `Verified WeightedShares v1.2.0 parity: ${fullRows.length} S&P 500 issuers (${annualLines} annual rows), ${sectorRows.length} GICS sectors, ${flagshipRows.length} flagship rows, ${top50Rows.length} Top 50 rows, ${footnoteRows.length} verified 10-K/20-F footnote issuers (${footnotesPositiveAuth} active auths, ${footnotesAsrCount} ASRs, ${footnotesRsuFoldedCount} RSU-folded); live DB healthy (${health.syncedCompanies} flagship issuers).`
   );
 }
 

@@ -1,141 +1,175 @@
-# S&P 500 Buybacks vs. SBC & Dilution Open Dataset (SEC 10-K)
+# S&P 500 Buybacks vs. SBC & Dilution Open Dataset (498 USD 10-K Constituents · CSV & Parquet)
 
 [![Weekly SEC Sync](https://github.com/weightedshares/sp500-buybacks-sbc-open-dataset/actions/workflows/weekly-sec-sync.yml/badge.svg)](https://github.com/weightedshares/sp500-buybacks-sbc-open-dataset/actions/workflows/weekly-sec-sync.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Source: SEC EDGAR 10-K XBRL](https://img.shields.io/badge/Source-SEC%20EDGAR%2010--K%20XBRL-green.svg)](https://weightedshares.com/methodology)
+[![Coverage: 498 S&P 500 | 2,476 SEC 10-K Rows](https://img.shields.io/badge/Coverage-498%20S%26P%20500%20%7C%202%2C476%2010--K%20Rows-green.svg)](data/sp500-full-5y-summary.csv)
 
-Open, audited **SEC EDGAR 10-K** dataset comparing **Cash Buybacks, Stock-Based Compensation (SBC), RSU Tax Withholdings, Cover-Page vs. Weighted-Average Diluted Shares, and SBC-Adjusted Free Cash Flow (`FCF - SBC`)** across **151 flagship S&P 500 & U.S. large-cap issuers** (live-synced weekly from WeightedShares' SEC EDGAR engine) plus a curated **50-issuer, 250-row annual audit trail & 1,070-formula Excel/Sheets workbook**, live Google Sheets `=IMPORTDATA` CSV feeds, runnable Python / DuckDB SQL / MCP scripts, and a curated SEC EDGAR & capital-allocation research library.
+Open, audited **Full S&P 500 SEC EDGAR `10-K`** dataset (**498 CIK-deduplicated USD `10-K` constituents · 2,476 annual SEC filings · 11 GICS sector medians**) comparing **Cash Buybacks, Stock-Based Compensation (SBC), RSU Tax Withholdings, Cover-Page vs. Weighted-Average Diluted Shares, and SBC-Adjusted Free Cash Flow (`FCF - SBC`)**, shipped in **RFC-4180 CSV + Snappy Apache Parquet** alongside a **1,121-formula multi-tab Excel/Google Sheets workbook**, live `=IMPORTDATA` feeds, runnable DuckDB / Python / MCP scripts, and a curated SEC EDGAR & capital-allocation library.
 
 - **Live Screener & 10,400+ SEC Company Audits**: [https://weightedshares.com](https://weightedshares.com)
 - **SEC Accounting Guardrails & Methodology**: [https://weightedshares.com/methodology](https://weightedshares.com/methodology)
 - **RSU Tax Withholding Calculator**: [https://weightedshares.com/calculator/rsu-tax-withholding](https://weightedshares.com/calculator/rsu-tax-withholding)
 
-> **Factual Historical SEC Data Disclaimer**: Every figure in this repository traces directly to public SEC EDGAR `10-K` XBRL filings. Cash buybacks and non-cash GAAP SBC are presented side by side alongside actual diluted share-count movement — buyback dollars do not directly cause exact share-count reductions, nor does GAAP SBC equal exact share dilution. This repository contains historical accounting facts only and is **not** investment advice, a stock rating, a price target, or a buy/sell recommendation.
+> **Single-Window Unification Guarantee (`v1.1.0`)**: Every summary artifact in this repository — `sp500-full-5y-summary.csv/.parquet` (498), `sp500-151-flagship-summary.csv` (142 covered flagship), `latest-top50-summary.csv` (50), and `workbook/weightedshares-sp500-top50-dilution.xlsx` (1,121 live formulas) — is generated from **one canonical per-company SEC 10-K builder** and verified by CI for **`< 1e-9` cross-file parity** (zero window or percentage contradictions across files).
+>
+> **Factual Historical SEC Data Disclaimer**: Every number traces verbatim to public SEC EDGAR `10-K` / `10-K/A` XBRL filings. Cash buybacks and non-cash GAAP SBC are presented side by side alongside actual diluted share-count movement — buyback dollars do not directly cause exact share-count reductions, nor does GAAP SBC equal exact share dilution. Strictly historical accounting data — **not** investment advice, a stock rating, a price target, or a buy/sell recommendation.
 
 ---
 
 ## Contents
 
-- [Live Google Sheets & Python One-Liners](#live-google-sheets--python-one-liners-verified-weekly-mondays-0900-utc)
-- [Live Audited 151-Flagship Leaderboard](#live-audited-151-flagship-leaderboard)
-- [The 7 SEC Accounting Guardrails Enforced](#the-7-sec-accounting-guardrails-enforced)
-- [Included 1,070-Formula Multi-Tab Workbook](#included-1070-formula-multi-tab-workbook-workbook)
-- [Runnable Analysis Scripts (Python, SQL, Node MCP)](#runnable-analysis-scripts-python-sql-node-mcp)
+- [Dataset Catalog (CSV, Parquet & 1,121-Formula Workbook)](#dataset-catalog-csv-parquet--1121-formula-workbook)
+- [Quick Start: Google Sheets, Python & DuckDB](#quick-start-google-sheets-python--duckdb)
+- [Live Audited 498 S&P 500 Sector Medians & Leaderboards](#live-audited-498-sp-500-sector-medians--leaderboards)
+- [The 7 Hard SEC Accounting Iron Laws Enforced](#the-7-hard-sec-accounting-iron-laws-enforced)
+- [Runnable Analysis Scripts (Python, DuckDB SQL, Node MCP)](#runnable-analysis-scripts-python-duckdb-sql-node-mcp)
 - [Public SEC EDGAR MCP Server](#public-sec-edgar-mcp-server-ai--research-agents)
 - [Awesome SEC EDGAR & Capital Allocation Resources](#awesome-sec-edgar--capital-allocation-resources)
 - [Contributing & License](#contributing--license)
 
 ---
 
-## Live Google Sheets & Python One-Liners (Verified Weekly Mondays 09:00 UTC)
+## Dataset Catalog (CSV, Parquet & 1,121-Formula Workbook)
 
-### 1. Google Sheets (Zero-Setup Live Refresh)
-Open a blank sheet (`sheets.new`) and paste into cell `A1` for **all 151 flagship S&P 500 & U.S. large-cap issuers** (live-aligned 1:1 with `weightedshares.com`, explicit fiscal windows & M&A flags, strict `"N/A"` on balance-sheet Financials & REITs):
+| File | Format | Scope | Description |
+|---|---|---|---|
+| [`data/sp500-full-5y-summary.csv`](data/sp500-full-5y-summary.csv) | RFC-4180 CSV | **498 S&P 500** (43 cols) | Full S&P 500 USD `10-K` canonical 5-year summaries (`417` Standard FCF + `81` Financial/REIT `N/A`); recent spin-offs `HONA`/`VYLR` have 0 annual `10-K`s |
+| [`data/sp500-full-5y-summary.parquet`](data/sp500-full-5y-summary.parquet) | Apache Parquet (Snappy) | **498 S&P 500** | Typed Arrow/Parquet mirror (`N/A` → `null`, `< 1e-9` parity with CSV) |
+| [`data/sp500-full-annual-ledger.csv`](data/sp500-full-annual-ledger.csv) | RFC-4180 CSV | **2,476 annual rows** | Multi-year SEC `10-K` ledger with CIK, Accession Number, exact XBRL tags, EDGAR URLs & M&A/anti-dilutive flags |
+| [`data/sp500-full-annual-ledger.parquet`](data/sp500-full-annual-ledger.parquet) | Apache Parquet (Snappy) | **2,476 annual rows** | Typed Arrow/Parquet mirror (`252 KB` Snappy compressed) |
+| [`data/sp500-gics-sector-medians.csv`](data/sp500-gics-sector-medians.csv) | RFC-4180 CSV | **11 GICS sectors** | Sector medians across all 498 constituents (`Financials` & `Real Estate` industrial FCF explicitly `N/A`) |
+| [`data/sp500-151-flagship-summary.csv`](data/sp500-151-flagship-summary.csv) | RFC-4180 CSV | **142 / 151 flagship** | Covered WeightedShares flagship roster (`130` S&P 500 + `12` non-S&P 500 USD `10-K` tech issuers) in unified schema |
+| [`data/latest-top50-summary.csv`](data/latest-top50-summary.csv) | RFC-4180 CSV | **Top 50 roster** | Top 50 workbook roster in exact unified canonical summary schema |
+| [`data/annual-ledger-top50.csv`](data/annual-ledger-top50.csv) | RFC-4180 CSV | **250 annual rows** | Top 50 annual SEC `10-K` audit trail in exact unified annual ledger schema |
+| [`workbook/weightedshares-sp500-top50-dilution.xlsx`](workbook/weightedshares-sp500-top50-dilution.xlsx) | OOXML `.xlsx` | **3 tabs · 1,121 formulas** | Interactive Excel/Google Sheets workbook (`Summary_5Y_Top50`, `Annual_SEC_Audit_Trail`, `Custom_Ticker_Calculator` + [`workbook/README.md`](workbook/README.md)) |
+
+---
+
+## Quick Start: Google Sheets, Python & DuckDB
+
+### 1. Google Sheets (`=IMPORTDATA` — Zero Setup, Pure Values)
+Paste into cell `A1` of any Google Sheet (`sheets.new`) for all **498 S&P 500 constituents**:
 
 ```excel
-=IMPORTDATA("https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/sp500-151-flagship-summary.csv")
+=IMPORTDATA("https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/sp500-full-5y-summary.csv")
 ```
 
-Or pull the curated **50-issuer 5-year workbook companion table** (`FY21–FY25` / `FY22–FY26` 5-fiscal-year workbook window):
+Pull all **11 GICS sector medians** into a second tab:
+
+```excel
+=IMPORTDATA("https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/sp500-gics-sector-medians.csv")
+```
+
+Or pull the **Top 50** unified summary (`latest-top50-summary.csv`) or **250-row Top 50 annual ledger** (`annual-ledger-top50.csv`):
 
 ```excel
 =IMPORTDATA("https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/latest-top50-summary.csv")
 ```
 
-Or pull all **250 annual SEC 10-K audit rows** (CIK, Form, Filed Date, Accession Number, and clickable SEC EDGAR URLs):
-
-```excel
-=IMPORTDATA("https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/annual-sec-audit-trail.csv")
-```
-
-### 2. Python (`pandas`) — 3-Line Reproduction
+### 2. Python (`pandas` / `pyarrow` over Parquet or CSV)
 ```python
 import pandas as pd
 
-url = "https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/sp500-151-flagship-summary.csv"
+# Fast typed Parquet (local clone) or direct GitHub Raw CSV:
+url = "https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/sp500-full-5y-summary.csv"
 df = pd.read_csv(url, na_values=["N/A"])
-print(df[df["window_years"] >= 4].sort_values("net_diluted_share_change_pct")[["ticker", "window_span", "net_diluted_share_change_pct", "cash_buybacks_window_musd", "gaap_sbc_window_musd", "true_fcf_window_musd"]].head(10))
+assert df.loc[df["true_fcf_status"] == "EXCLUDED_FINANCIAL_OR_REIT", "true_fcf_usd"].isna().all()
+print(df[df["diluted_interval_count"] >= 4].sort_values("diluted_change_pct")[["ticker", "window_span", "diluted_change_pct", "buybacks_usd", "sbc_usd", "true_fcf_usd"]].head(10))
+```
+
+### 3. DuckDB SQL directly over Snappy Parquet
+```sql
+SELECT ticker, gics_sector, window_span, ROUND(diluted_change_pct, 2) AS dil_chg_pct,
+       ROUND(buybacks_usd / 1e9, 2) AS buybacks_b, ROUND(sbc_usd / 1e9, 2) AS sbc_b, true_fcf_status
+FROM read_parquet('data/sp500-full-5y-summary.parquet')
+WHERE true_fcf_status = 'STANDARD_FCF' AND diluted_interval_count >= 4
+ORDER BY diluted_change_pct ASC
+LIMIT 15;
 ```
 
 ---
 
-## Live Audited 151-Flagship Leaderboard
+## Live Audited 498 S&P 500 Sector Medians & Leaderboards
 
 <!-- AUTO-LEADERBOARD:START -->
-> **Last Weekly Verification (UTC)**: `2026-12-07T08:22:00.095Z` · **Live SEC EDGAR Engine**: `healthy` (**151 flagship U.S. issuers synced live**, 7,623 annual SEC rows, 21,786 Form 4 rows, latest sync `2026-12-07T08:00:12.643Z`) · **MCP Endpoint**: online (5 tools)
-> **Window & Attribution Alignment**: Leaderboards below are generated directly from WeightedShares' live **151-issuer** SEC EDGAR feed (`data/sp500-151-flagship-summary.csv`, 138 Standard FCF / 13 Financial-REIT `N/A`) so every percentage, fiscal window (`FY2020–FY2025` or `FY2021–FY2026`), and all-stock M&A note matches `weightedshares.com/companies/<ticker>` 1:1. Issuers with <4 full public fiscal years (e.g., `RDDT`) are included in the CSV and excluded from 5-year rankings below.
+> **Last Weekly Verification (UTC)**: `2026-12-07T09:34:40.355Z` · **Live SEC EDGAR Engine**: `healthy` (151 flagship issuers synced live, 7,623 annual SEC rows, 21,786 Form 4 rows, latest sync `2026-12-07T09:30:13.450Z`) · **MCP Endpoint**: online (5 tools)
+> **Single-Window Open Release (`v1.1.0`)**: **498 S&P 500 USD `10-K` constituents** (2,476 annual SEC filing rows · 385 Standard FCF / 81 Financial-REIT `N/A`) — **100% cross-file parity (`< 1e-9`)** verified across `sp500-full-5y-summary.csv/.parquet`, `sp500-151-flagship-summary.csv`, `latest-top50-summary.csv`, and the 1,121-formula `.xlsx` workbook.
 
-### Top 10 Net Share Cannibals (151 Flagship Universe — Largest 5-Year Diluted Share Reductions)
+### 1. S&P 500 GICS Sector Medians (All 11 Sectors · 498 Constituents)
 
-_Cash buybacks and RSU tax withholding are reported separately (never summed). Historical SEC 10-K data only — not investment advice._
+_`Financials` (53 balance-sheet financials) and `Real Estate` (28 REITs) explicitly output `N/A` for industrial FCF and True FCF medians per SEC accounting guardrail #6. Full CSV: [`data/sp500-gics-sector-medians.csv`](data/sp500-gics-sector-medians.csv)._
 
-| # | Ticker | Company | Sector | Window | Diluted Change | Cash Buybacks | GAAP SBC | True FCF | Buybacks / SBC | Attribution & Audit Notes |
+| GICS Sector | Constituents | Median Diluted Chg | Median Diluted CAGR | Median Buybacks/SBC | Median SBC % Rev | Median SBC % FCF | Median True FCF |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Communication Services** | 19 | -5.8% | -1.47% | 3.2x | 1.07% | 12.2% | $8.4B |
+| **Consumer Discretionary** | 47 | -9.2% | -2.39% | 9.8x | 0.79% | 7.7% | $6.0B |
+| **Consumer Staples** | 32 | -4.0% | -1.01% | 6.8x | 0.46% | 5.0% | $8.4B |
+| **Energy** | 21 | -3.8% | -0.96% | 7.3x | 0.63% | 3.2% | $14.5B |
+| **Financials** | 76 | -7.0% | -1.80% | 5.2x | 1.61% | N/A | N/A (Fin/REIT) |
+| **Health Care** | 60 | -4.7% | -1.20% | 3.9x | 1.19% | 8.3% | $8.7B |
+| **Industrials** | 82 | -4.9% | -1.26% | 7.6x | 0.56% | 5.1% | $5.2B |
+| **Information Technology** | 76 | -2.5% | -0.62% | 2.3x | 3.77% | 19.9% | $5.2B |
+| **Materials** | 24 | -5.2% | -1.32% | 6.8x | 0.46% | 4.8% | $4.7B |
+| **Real Estate** | 30 | +5.5% | +1.34% | 1.4x | 1.28% | N/A | N/A (Fin/REIT) |
+| **Utilities** | 31 | +5.0% | +1.22% | 2.4x | 0.33% | 7.2% | -$4.5B |
+
+### 2. Top 10 S&P 500 Net Share Cannibals (498-Constituent Universe · 4-Interval Window)
+
+_Ranked by 5-fiscal-year (`4`-interval) percentage reduction in SEC weighted-average diluted shares. Cash buybacks and RSU tax withholding are strictly separated. Historical SEC 10-K facts only — not investment advice._
+
+| # | Ticker | Company | GICS Sector | Window | Diluted Chg | Cash Buybacks | GAAP SBC | True FCF | Buybacks / SBC | Audit & Attribution Notes |
 |---:|---|---|---|---|---:|---:|---:|---:|---:|---|
-| 1 | [**GM**](https://weightedshares.com/companies/gm) | General Motors | Consumer | `FY2020-FY2025` | -32.5% | $26.7B | $1.8B | $49.5B | 14.7x | `CLEAN` |
-| 2 | [**HCA**](https://weightedshares.com/companies/hca) | HCA Healthcare | Healthcare | `FY2020-FY2025` | -30.3% | $35.1B | $1.8B | $25.7B | 19.5x | `CLEAN` |
-| 3 | [**VST**](https://weightedshares.com/companies/vst) | Vistra | Energy | `FY2020-FY2025` | -29.6% | $6.0B | $400M | $5.1B | 14.9x | `CLEAN` |
-| 4 | [**AZO**](https://weightedshares.com/companies/azo) | AutoZone | Retail | `FY2021-FY2026` | -26.0% | $14.8B | $531M | $9.7B | 27.8x | `CLEAN` |
-| 5 | [**LOW**](https://weightedshares.com/companies/low) | Lowe's | Retail | `FY2020-FY2025` | -25.3% | $37.5B | $1.1B | $35.4B | 33.2x | `CLEAN` |
-| 6 | [**ORLY**](https://weightedshares.com/companies/orly) | O'Reilly Automotive | Retail | `FY2020-FY2025` | -23.4% | $13.1B | $143M | $10.9B | 91.7x | `CLEAN` |
-| 7 | [**WFC**](https://weightedshares.com/companies/wfc) | Wells Fargo | Financials | `FY2020-FY2025` | -21.6% | $69.3B | $5.9B | N/A (Fin/REIT) | 11.8x | `financial_reit_fcf_excluded` |
-| 8 | [**CROX**](https://weightedshares.com/companies/crox) | Crocs | Consumer | `FY2020-FY2025` | -20.9% | $2.3B | $168M | $3.2B | 13.7x | `CLEAN` |
-| 9 | [**BKNG**](https://weightedshares.com/companies/bkng) | Booking Holdings | Consumer | `FY2020-FY2025` | -20.7% | $30.1B | $2.5B | $30.2B | 12.0x | `CLEAN` |
-| 10 | [**ULTA**](https://weightedshares.com/companies/ulta) | Ulta Beauty | Retail | `FY2020-FY2025` | -20.5% | $5.3B | $219M | $4.9B | 24.3x | `CLEAN` |
+| 1 | [**MPC**](https://weightedshares.com/companies/mpc) | Marathon Petroleum | Energy | `FY2021-FY2025` | -52.0% | $40.8B | $749M | $39.2B | 54.5x | `cover_diluted_divergence_gt_12pct` |
+| 2 | [**MGM**](https://weightedshares.com/companies/mgm) | MGM Resorts | Consumer Discretionary | `FY2021-FY2025` | -43.1% | $9.4B | $381M | $5.9B | 24.7x | `CLEAN` |
+| 3 | [**SYF**](https://weightedshares.com/companies/syf) | Synchrony Financial | Financials | `FY2021-FY2025` | -34.3% | $11.3B | N/A | N/A (Fin/REIT) | N/A | `financial_reit_fcf_excluded` |
+| 4 | [**AIG**](https://weightedshares.com/companies/aig) | American International Group | Financials | `FY2021-FY2025` | -34.1% | $23.2B | $1.2B | N/A (Fin/REIT) | 19.6x | `financial_reit_fcf_excluded` |
+| 5 | [**GM**](https://weightedshares.com/companies/gm) | General Motors | Consumer Discretionary | `FY2021-FY2025` | -33.7% | $26.7B | $1.8B | $49.5B | 14.7x | `cover_diluted_divergence_gt_12pct` |
+| 6 | [**DVA**](https://weightedshares.com/companies/dva) | DaVita | Health Care | `FY2021-FY2025` | -31.0% | $5.3B | $553M | $6.0B | 9.6x | `cover_diluted_divergence_gt_12pct` |
+| 7 | [**EBAY**](https://weightedshares.com/companies/ebay) | eBay Inc. | Consumer Discretionary | `FY2021-FY2025` | -29.4% | $17.2B | $2.7B | $6.6B | 6.3x | `antidilutive_eps_flip` |
+| 8 | [**CHTR**](https://weightedshares.com/companies/chtr) | Charter Communications | Communication Services | `FY2021-FY2025` | -28.6% | $35.3B | $2.9B | $22.1B | 12.1x | `CLEAN` |
+| 9 | [**VST**](https://weightedshares.com/companies/vst) | Vistra Corp. | Utilities | `FY2021-FY2025` | -28.3% | $6.0B | $400M | $5.1B | 14.9x | `antidilutive_eps_flip` |
+| 10 | [**STLD**](https://weightedshares.com/companies/stld) | Steel Dynamics | Materials | `FY2021-FY2025` | -28.2% | $6.4B | $314M | $6.8B | 20.4x | `CLEAN` |
 
-### Top 10 Net Share Diluters (151 Flagship Universe — 4–5 Year Window, with M&A & Capital-Raise Attribution)
+### 3. Top 10 S&P 500 Net Share Diluters (498-Constituent Universe · Full M&A & Corporate Action Attribution)
 
-_Share expansion can reflect employee SBC, all-stock M&A (e.g., AMD/Xilinx, SPGI/IHS Markit, AVGO/VMware, Unity/ironSource, Okta/Auth0), ATM/equity offerings (e.g., MSTR, BA), or anti-dilutive GAAP EPS flips. Always read the Attribution column alongside linked SEC 10-K filings._
+_Share-count expansion frequently reflects stock-for-stock M&A (e.g., `AMD`/Xilinx, `SPGI`/IHS Markit, `COF`/Discover, `O`/VEREIT, `VICI`/MGP, `TKO`/UFC-WWE, `AVGO`/VMware), equity raises, or anti-dilutive GAAP EPS flips — not employee SBC alone. Always read the Attribution column alongside linked SEC 10-K filings._
 
-| # | Ticker | Company | Sector | Window | Diluted Change | GAAP SBC | SBC % Rev | Cash Buybacks | True FCF | Attribution & Audit Notes |
+| # | Ticker | Company | GICS Sector | Window | Diluted Chg | GAAP SBC | SBC % Rev | Cash Buybacks | True FCF | Audit & Attribution Notes |
 |---:|---|---|---|---|---:|---:|---:|---:|---:|---|
-| 1 | [**MSTR**](https://weightedshares.com/companies/mstr) | Strategy (MicroStrategy) | Software | `FY2020-FY2025` | +186.7% | $308M | 12.6% | $0M | -$338M | `atm_equity_and_convertibles (Bitcoin treasury capital raises); multi_class (Dual-Class Equity (Class A / Class B)); antidilutive_eps_flip` |
-| 2 | [**NTRA**](https://weightedshares.com/companies/ntra) | Natera | Healthcare | `FY2020-FY2025` | +68.8% | $1.1B | 16.7% | N/A | -$2.1B | `CLEAN` |
-| 3 | [**U**](https://weightedshares.com/companies/u) | Unity Software | Software | `FY2021-FY2025` | +49.2% | $2.2B | 30.1% | $1.8B | -$1.4B | `ma_all_stock_acquisition (ironSource merger, Nov 2022)` |
-| 4 | [**OKTA**](https://weightedshares.com/companies/okta) | Okta | Software | `FY2021-FY2026` | +40.9% | $3.0B | 27.7% | $73M | -$750M | `ma_all_stock_acquisition (Auth0 stock acquisition, May 2021); antidilutive_eps_flip` |
-| 5 | [**MDB**](https://weightedshares.com/companies/mdb) | MongoDB | Software | `FY2021-FY2026` | +37.7% | $2.1B | 25.7% | $400M | -$1.4B | `CLEAN` |
-| 6 | [**RBLX**](https://weightedshares.com/companies/rblx) | Roblox | Communication | `FY2021-FY2025` | +36.3% | $3.6B | 26.7% | N/A | -$1.5B | `multi_class (Dual-Class Equity (Class A / Class B))` |
-| 7 | [**AMD**](https://weightedshares.com/companies/amd) | AMD | Semiconductors | `FY2020-FY2025` | +35.5% | $5.9B | 4.8% | $8.6B | $10.7B | `ma_all_stock_acquisition (Xilinx ~429M shares, Feb 2022; ZT Systems ~9M)` |
-| 8 | [**BA**](https://weightedshares.com/companies/ba) | Boeing | Industrials | `FY2020-FY2025` | +34.1% | $3.1B | 0.8% | N/A | -$16.9B | `equity_capital_raise (Oct 2024 common & mandatory convertible offering)` |
-| 9 | [**PLTR**](https://weightedshares.com/companies/pltr) | Palantir | Software | `FY2021-FY2025` | +33.4% | $2.4B | 21.1% | $139M | $1.7B | `multi_class (3-Class Equity (Class A / B / F)); antidilutive_eps_flip` |
-| 10 | [**PANW**](https://weightedshares.com/companies/panw) | Palo Alto Networks | Software | `FY2021-FY2026` | +32.1% | $6.2B | 15.2% | $2.7B | $8.9B | `antidilutive_eps_flip` |
+| 1 | [**EXE**](https://weightedshares.com/companies/exe) | Expand Energy | Energy | `FY2020-FY2025` | +2359.5% | $160M | 0.4% | $1.5B | $4.6B | `M&A: FY2024-FY2025 Chesapeake Energy / Southwestern Energy merger creati · split_or_ma_discontinuity; antidilutive_eps_flip` |
+| 2 | [**CVNA**](https://weightedshares.com/companies/cvna) | Carvana | Consumer Discretionary | `FY2021-FY2025` | +170.8% | $368M | 0.5% | N/A | -$2.9B | `Diluted share discontinuity (>40% YoY: FY2022->FY2023: +98.93%, FY2024-> · split_or_ma_discontinuity; antidilutive_eps_flip` |
+| 3 | [**APO**](https://weightedshares.com/companies/apo) | Apollo Global Management | Financials | `FY2021-FY2025` | +150.9% | $4.3B | 4.0% | $3.2B | N/A (Fin/REIT) | `M&A: FY2022 Athene Holding all-stock merger (+147.2% FY2021->FY2022 dilu · financial_reit_fcf_excluded; split_or_ma_discontinuity` |
+| 4 | [**O**](https://weightedshares.com/companies/o) | Realty Income | Real Estate | `FY2021-FY2025` | +119.0% | $178M | 0.9% | N/A | N/A (Fin/REIT) | `M&A: FY2022 VEREIT all-stock merger (+47.6% YoY diluted jump) and FY2024 · financial_reit_fcf_excluded; split_or_ma_discontinuity` |
+| 5 | [**EQT**](https://weightedshares.com/companies/eqt) | EQT Corporation | Energy | `FY2021-FY2025` | +90.5% | $342M | 1.1% | $623M | $6.9B | `antidilutive_eps_flip; cover_diluted_divergence_gt_12pct` |
+| 6 | [**HOOD**](https://weightedshares.com/companies/hood) | Robinhood Markets | Financials | `FY2021-FY2025` | +86.6% | $3.7B | 29.7% | $1.5B | N/A (Fin/REIT) | `Diluted share discontinuity (>40% YoY: FY2021->FY2022: +78.45%) — reflec · financial_reit_fcf_excluded; multi_class_share_structure` |
+| 7 | [**VICI**](https://weightedshares.com/companies/vici) | Vici Properties | Real Estate | `FY2021-FY2025` | +84.2% | $72M | 0.5% | N/A | N/A (Fin/REIT) | `M&A: FY2022 MGM Growth Properties (MGP) acquisition (+52.4% YoY diluted  · financial_reit_fcf_excluded; split_or_ma_discontinuity` |
+| 8 | [**COHR**](https://weightedshares.com/companies/cohr) | Coherent Corp. | Information Technology | `FY2022-FY2026` | +67.7% | $695M | 2.7% | $0 | -$1.0B | `antidilutive_eps_flip; cover_diluted_divergence_gt_12pct` |
+| 9 | [**FANG**](https://weightedshares.com/companies/fang) | Diamondback Energy | Energy | `FY2021-FY2025` | +63.7% | $332M | 0.7% | $3.3B | N/A | `split_or_ma_discontinuity; cover_diluted_divergence_gt_12pct` |
+| 10 | [**WELL**](https://weightedshares.com/companies/well) | Welltower | Real Estate | `FY2021-FY2025` | +59.2% | $1.7B | 4.8% | $0 | N/A (Fin/REIT) | `financial_reit_fcf_excluded` |
 <!-- AUTO-LEADERBOARD:END -->
 
 ---
 
-## The 7 SEC Accounting Guardrails Enforced
+## The 7 Hard SEC Accounting Iron Laws Enforced
 
 1. **Cover-Page Shares Strictly Separate from Weighted-Average Diluted Shares**: Point-in-time cover-page shares (`dei:EntityCommonStockSharesOutstanding`) and period-average EPS denominators (`us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding`) always occupy separate columns and are never substituted for one another.
-2. **Full SEC EDGAR Traceability**: Every annual row records its exact `CIK`, `Form`, `Filed Date`, `Accession Number`, and clickable `https://www.sec.gov/Archives/edgar/data/...` filing index URL.
-3. **Never Sum Cash Buybacks + RSU Tax Withholding**: `cash_buybacks_5y_musd` and `rsu_tax_withholding_5y_musd` are kept strictly separate. Issuers such as `MSFT` that fold employee RSU tax settlements into common stock repurchases per their 10-K are explicitly flagged `rsu_tax_folded_in_repurchases`.
-4. **Never Compute Implied Average Buyback Price**: Dividing cash-flow buybacks by trade-date share-repurchase disclosures mixes settlement-date cash flows with program-level share counts and is intentionally omitted.
-5. **USD-Only & Transparent Anomaly Flags**: All 50 issuers are verified USD `10-K` filers. Split/M&A discontinuities (`NVDA`, `AVGO`, `NOW`, `NFLX`, `WMT`), anti-dilutive net-loss GAAP EPS flips (`CRWD`, `PLTR`, `PANW`, `AMZN`, `UBER`, `GE`), and multi-class share structures (`BRK-B` 1 Class A = 1,500 Class B equivalence, `GOOGL`, `META`, `V`, `MA`, `PLTR`) are flagged openly rather than hidden.
-6. **Financial & REIT `N/A` Discipline vs. Capital-Light Networks**: Balance-sheet financials and REITs (`JPM`, `BAC`, `WFC`, `GS`, `BRK-B`, `AMT`, `PLD`) emit `"N/A"` for Standard FCF, True FCF (`FCF - SBC`), SBC % of Standard FCF, and True FCF Margin, while capital-light networks, exchanges, and ratings agencies (`V`, `MA`, `SPGI`, `ICE`, `MCO`) remain on Standard FCF.
-7. **Factual Non-Advisory Framing**: Historical accounting facts only — zero ratings, price targets, or buy/sell recommendations.
+2. **Never Sum Cash Buybacks + RSU Tax Withholding**: `buybacks_usd` and `rsu_tax_withholding_usd` remain strictly separated. Issuers such as `MSFT` that fold employee RSU tax settlements into common stock repurchases per their 10-K are explicitly flagged `rsu_tax_folded_in_repurchases`.
+3. **Never Compute Implied Average Buyback Price**: `buybacks_usd / repurchased_shares` is omitted because cash-flow settlement timing and share-program trade-date scopes do not align across SEC filings (e.g., `LOW`).
+4. **Strict USD Domestic `10-K` Hygiene**: Only verified `USD` `10-K` / `10-K/A` filings enter the dataset; non-USD units (`EUR`, `DKK`, `TWD`, `CNY`) are never coerced into `*_usd` columns.
+5. **Multi-Class Economic Equivalence**: Unequal economic share classes are never naively summed (`BRK-B` preserves `1 Class A = 1,500 Class B` economic equivalence; multi-class structures such as `GOOGL`, `META`, `V`, `MA`, `PLTR` are explicitly labeled).
+6. **Financial & REIT `N/A` Discipline vs. Capital-Light Networks**: Balance-sheet financials (`53` firms) and REITs (`28` firms) output `"N/A"` in CSV/Excel and `null` in Parquet (`true_fcf_status = EXCLUDED_FINANCIAL_OR_REIT`), and `Financials` / `Real Estate` are excluded from industrial FCF sector medians (`N/A`). Capital-light financial networks, exchanges, and ratings agencies (`V`, `MA`, `SPGI`, `MCO`, `MSCI`, `ICE`, `CME`) remain on `STANDARD_FCF`.
+7. **Anti-Dilutive Flips & Full M&A Attribution**: Net-loss `Basic === Diluted` flips (`CRWD`, `NET`, `RBLX`, `DASH`, `OKTA`) and major all-stock M&A jumps (`AMD/Xilinx`, `SPGI/IHS Markit`, `AVGO/VMware`, `COF/Discover`, `CRM/Slack`, `XOM/Pioneer`, `SNPS/Ansys`, `O/VEREIT`, `VICI/MGP`, `TKO/UFC-WWE`) are explicitly attributed in `ma_event_note` and `audit_flags`.
 
 ---
 
-## Included 1,070-Formula Multi-Tab Workbook (`workbook/`)
+## Runnable Analysis Scripts (Python, DuckDB SQL, Node MCP)
 
-For interactive offline modeling in Excel, LibreOffice Calc, or Google Sheets (`File → Import → Upload`), download the bundled multi-tab workbook:
-
-| File | Description |
-|---|---|
-| [`workbook/weightedshares-sp500-top50-dilution.xlsx`](workbook/weightedshares-sp500-top50-dilution.xlsx) | Complete 3-tab workbook (`Summary_5Y_Top50`, `Annual_SEC_Audit_Trail`, `Custom_Ticker_Calculator`) with 1,070 live Excel/Sheets formulas and cached values |
-| [`workbook/summary-5y-top50.csv`](workbook/summary-5y-top50.csv) | Formula-bearing 5-year summary export |
-| [`workbook/annual-sec-audit-trail.csv`](workbook/annual-sec-audit-trail.csv) | Formula-bearing 250-row annual audit trail export |
-| [`workbook/custom-ticker-calculator.csv`](workbook/custom-ticker-calculator.csv) | Editable single-company calculator pre-seeded with `AAPL` FY2022–FY2026 SEC 10-K data and `"Standard"` / `"Financial/REIT"` toggle |
-| [`workbook/README.md`](workbook/README.md) | Full tab & formula documentation |
-
----
-
-## Runnable Analysis Scripts (Python, SQL, Node MCP)
-
-All examples under [`examples/`](examples/) work out of the box with zero API keys:
+All examples under [`examples/`](examples/) run out of the box with zero API keys:
 
 | Script | Stack | Purpose |
 |---|---|---|
-| [`examples/analyze_dilution.py`](examples/analyze_dilution.py) | Python 3 (stdlib) | Reproduces Top Net Cannibals & Highest SBC % of Standard FCF (excluding Financial/REIT rows) |
-| [`examples/query_duckdb.sql`](examples/query_duckdb.sql) | DuckDB SQL | Sector-level SBC burden vs. True FCF aggregation and single-issuer annual 10-K audit query |
+| [`examples/analyze_dilution.py`](examples/analyze_dilution.py) | Python 3 (stdlib) | Reproduces 498-constituent Top Net Cannibals & Highest SBC % of Standard FCF |
+| [`examples/query_duckdb.sql`](examples/query_duckdb.sql) | DuckDB SQL | Queries `sp500-full-5y-summary.parquet`, `sp500-gics-sector-medians.csv`, and `sp500-full-annual-ledger.parquet` |
 | [`examples/mcp_query.mjs`](examples/mcp_query.mjs) | Node 22+ | Queries `https://weightedshares.com/mcp` for any U.S. ticker's live 5-year SEC 10-K audit |
 
 ---
@@ -184,7 +218,7 @@ Available read-only MCP tools:
 - [**FinanceToolkit**](https://github.com/JerBouma/FinanceToolkit) — Open-source Python financial ratio, valuation, and capital-structure toolkit
 - [**FinanceDatabase**](https://github.com/JerBouma/FinanceDatabase) — Open classification database covering 300,000+ equities, ETFs, and funds
 - [**yfinance**](https://github.com/ranaroussi/yfinance) — Python market-price and corporate-action companion library
-- [**DuckDB**](https://github.com/duckdb/duckdb) — In-process analytical SQL database ideal for querying CSV/Parquet SEC datasets locally
+- [**DuckDB**](https://github.com/duckdb/duckdb) — In-process analytical SQL database ideal for querying Parquet/CSV SEC datasets locally
 - [**Polars**](https://github.com/pola-rs/polars) — High-performance Rust/Python DataFrame engine for multi-year XBRL panel analysis
 - [**pandas**](https://github.com/pandas-dev/pandas) & [**pandas-datareader**](https://github.com/pydata/pandas-datareader) — Core Python tabular data analysis stack
 - [**Apache Arrow**](https://github.com/apache/arrow) — Columnar in-memory format for fast cross-language financial dataset exchange

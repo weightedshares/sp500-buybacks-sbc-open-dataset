@@ -1,50 +1,47 @@
--- DuckDB SQL analytics on the S&P 500 Buybacks vs. SBC open CSVs.
+-- DuckDB SQL analytics over the 498-constituent S&P 500 SEC 10-K Parquet & CSV release.
 -- Run locally:
 --   duckdb -c ".read examples/query_duckdb.sql"
 
--- 1. Top 10 Net Share Cannibals (5-year diluted share reduction)
+-- 1. Top 15 S&P 500 Net Share Cannibals (Parquet, 4-interval window)
 SELECT
   ticker,
-  company,
+  company_name,
   gics_sector,
-  CAST(net_diluted_share_change_pct AS DOUBLE) AS diluted_change_pct,
-  CAST(cash_buybacks_5y_musd AS DOUBLE) AS buybacks_5y_musd,
-  CAST(gaap_sbc_5y_musd AS DOUBLE) AS sbc_5y_musd,
-  true_fcf_5y_musd,
-  audit_flags
-FROM read_csv_auto('data/latest-top50-summary.csv', nullstr='N/A')
-WHERE net_diluted_share_change_pct IS NOT NULL
+  window_span,
+  ROUND(diluted_change_pct, 2) AS diluted_chg_pct,
+  ROUND(buybacks_usd / 1e9, 2) AS buybacks_busd,
+  ROUND(sbc_usd / 1e9, 2) AS sbc_busd,
+  ROUND(true_fcf_usd / 1e9, 2) AS true_fcf_busd,
+  true_fcf_status
+FROM read_parquet('data/sp500-full-5y-summary.parquet')
+WHERE diluted_interval_count >= 4
+  AND diluted_change_pct IS NOT NULL
 ORDER BY diluted_change_pct ASC
-LIMIT 10;
+LIMIT 15;
 
--- 2. Sector-level SBC burden vs. True FCF (strictly excluding Financial/REIT rows)
+-- 2. All 11 GICS Sector Medians (Financials & Real Estate explicitly excluded from industrial FCF)
 SELECT
   gics_sector,
-  COUNT(*) AS issuer_count,
-  ROUND(SUM(CAST(revenue_5y_musd AS DOUBLE)) / 1000.0, 1) AS total_rev_5y_busd,
-  ROUND(SUM(CAST(gaap_sbc_5y_musd AS DOUBLE)) / 1000.0, 1) AS total_sbc_5y_busd,
-  ROUND(SUM(CAST(standard_fcf_5y_musd AS DOUBLE)) / 1000.0, 1) AS total_std_fcf_5y_busd,
-  ROUND(SUM(CAST(true_fcf_5y_musd AS DOUBLE)) / 1000.0, 1) AS total_true_fcf_5y_busd,
-  ROUND(
-    100.0 * SUM(CAST(gaap_sbc_5y_musd AS DOUBLE)) / NULLIF(SUM(CAST(standard_fcf_5y_musd AS DOUBLE)), 0),
-    2
-  ) AS sbc_pct_of_std_fcf
-FROM read_csv_auto('data/latest-top50-summary.csv', nullstr='N/A')
-WHERE fcf_applicability = 'Standard'
-GROUP BY gics_sector
-ORDER BY sbc_pct_of_std_fcf DESC;
+  constituent_count,
+  ROUND(CAST(median_diluted_change_pct AS DOUBLE), 2) AS med_dil_chg_pct,
+  ROUND(CAST(median_buyback_to_sbc_ratio AS DOUBLE), 2) AS med_buybacks_sbc_x,
+  industrial_fcf_median_status,
+  median_true_fcf_usd
+FROM read_csv_auto('data/sp500-gics-sector-medians.csv', nullstr='N/A')
+ORDER BY med_dil_chg_pct ASC;
 
--- 3. Annual SEC 10-K audit trail lookup for a single issuer (e.g., AAPL)
+-- 3. Full 2,476-row Annual SEC 10-K Audit Trail Lookup (Parquet, e.g., AMD with Xilinx M&A note)
 SELECT
   fiscal_year,
   filed_date,
   accession_number,
-  cover_page_shares_m,
-  weighted_avg_diluted_shares_m,
-  gaap_sbc_musd,
-  cash_buybacks_musd,
-  rsu_tax_withholding_musd,
-  true_fcf_musd
-FROM read_csv_auto('data/annual-sec-audit-trail.csv', nullstr='N/A')
-WHERE ticker = 'AAPL'
+  ROUND(cover_shares / 1e6, 2) AS cover_shares_m,
+  ROUND(weighted_avg_diluted_shares / 1e6, 2) AS diluted_shares_m,
+  ROUND(sbc_usd / 1e6, 1) AS sbc_musd,
+  ROUND(buybacks_usd / 1e6, 1) AS buybacks_musd,
+  ROUND(rsu_tax_withholding_usd / 1e6, 1) AS rsu_tax_musd,
+  ROUND(true_fcf_usd / 1e6, 1) AS true_fcf_musd,
+  ma_event_note
+FROM read_parquet('data/sp500-full-annual-ledger.parquet')
+WHERE ticker = 'AMD'
 ORDER BY fiscal_year ASC;

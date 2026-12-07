@@ -3,9 +3,9 @@ Pre-filled with real FY2022-FY2026 AAPL SEC 10-K values — Edit Highlighted Inp
 Input / Audit Metric,Value,Cell Type,SEC Accounting Rule & Formula Explanation
 Company Ticker,AAPL,Editable Input,Any USD 10-K issuer ticker (default seeded from real SEC 10-K record).
 "FCF Applicability Switch (""Standard"" or ""Financial/REIT"")",Standard,Editable Input,"Set to ""Financial/REIT"" for banks, insurers, brokerages, and REITs to automatically suppress True FCF to ""N/A"". Keep ""Standard"" for capital-light networks (V, MA, SPGI, ICE, MCO)."
-Start Weighted-Avg Diluted Shares (M),16325.82,Editable Input,Period-average diluted EPS denominator from earliest fiscal year (strictly separate from cover-page shares).
-Latest Weighted-Avg Diluted Shares (M),14720.31,Editable Input,Period-average diluted EPS denominator from latest fiscal year.
-Latest Cover-Page Shares Outstanding (M),14532.18,Editable Input,Point-in-time cover-page share count (dei:EntityCommonStockSharesOutstanding); never substituted for diluted shares.
+Start Weighted-Avg Diluted Shares (M),16325.819,Editable Input,Period-average diluted EPS denominator from earliest fiscal year (strictly separate from cover-page shares).
+Latest Weighted-Avg Diluted Shares (M),14720.306,Editable Input,Period-average diluted EPS denominator from latest fiscal year.
+Latest Cover-Page Shares Outstanding (M),14532.182,Editable Input,Point-in-time cover-page share count (dei:EntityCommonStockSharesOutstanding); never substituted for diluted shares.
 Latest Annual Revenue ($M),478834,Editable Input,GAAP USD revenue from latest 10-K income statement.
 Latest Operating Cash Flow ($M),145097,Editable Input,"Cash provided by operating activities (USD). Ignored when FCF Applicability = ""Financial/REIT""."
 Latest Capital Expenditures ($M),9041,Editable Input,"Payments for property, plant & equipment (entered as positive USD outflow)."
@@ -25,4 +25,4 @@ True FCF Margin (%),"=IF(B5=""Financial/REIT"",""N/A"",IF(AND(ISNUMBER(B21),ISNU
 Cash Buybacks / GAAP SBC Ratio (x) — Contextual Only,"=IF(AND(ISNUMBER(B12),ISNUMBER(B13),B12>0),B13/B12,""N/A"")",Live Formula,Cash buybacks (Col B13 ONLY — excludes RSU tax in B14) divided by GAAP SBC. Contextual only; not direct share-count causality.
 
 Attribution: WeightedShares — https://weightedshares.com | SEC Methodology: https://weightedshares.com/methodology
-Disclaimer: Educational SEC accounting calculator only. Never sum Buybacks + RSU Tax Withholding and never compute implied average buyback price. Not investment advice.
+"Factual Research Notice: Cash buybacks do not directly cause exact share-count reductions, nor does GAAP SBC equal exact share dilution. Historical SEC filing inputs only — not investment advice."

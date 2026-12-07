@@ -92,7 +92,7 @@ LIMIT 15;
 ## Live Audited 498 S&P 500 Sector Medians & Leaderboards
 
 <!-- AUTO-LEADERBOARD:START -->
-> **Last Weekly Verification (UTC)**: `2026-12-07T09:34:40.355Z` · **Live SEC EDGAR Engine**: `healthy` (151 flagship issuers synced live, 7,623 annual SEC rows, 21,786 Form 4 rows, latest sync `2026-12-07T09:30:13.450Z`) · **MCP Endpoint**: online (5 tools)
+> **Last Weekly Verification (UTC)**: `2026-12-07T09:35:09.244Z` · **Live SEC EDGAR Engine**: `healthy` (151 flagship issuers synced live, 7,623 annual SEC rows, 21,786 Form 4 rows, latest sync `2026-12-07T09:30:13.450Z`) · **MCP Endpoint**: online (5 tools)
 > **Single-Window Open Release (`v1.1.0`)**: **498 S&P 500 USD `10-K` constituents** (2,476 annual SEC filing rows · 385 Standard FCF / 81 Financial-REIT `N/A`) — **100% cross-file parity (`< 1e-9`)** verified across `sp500-full-5y-summary.csv/.parquet`, `sp500-151-flagship-summary.csv`, `latest-top50-summary.csv`, and the 1,121-formula `.xlsx` workbook.
 
 ### 1. S&P 500 GICS Sector Medians (All 11 Sectors · 498 Constituents)

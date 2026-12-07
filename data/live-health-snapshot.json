@@ -1,12 +1,12 @@
 {
-  "verifiedAt": "2026-12-07T17:36:55.393Z",
+  "verifiedAt": "2026-12-07T22:19:54.750Z",
   "releaseVersion": "1.2.0",
   "healthEndpoint": "https://weightedshares.com/api/health?strict=1",
   "serviceStatus": "healthy",
   "syncedCompanies": 151,
   "annualRowsLiveDb": 7691,
   "insiderTransactionRowsLiveDb": 21786,
-  "newestFlagshipSyncAt": "2026-12-07T17:31:22.252Z",
+  "newestFlagshipSyncAt": "2026-12-07T22:00:14.036Z",
   "mcpCheck": {
     "ok": true,
     "status": 200,

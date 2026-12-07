@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Source: SEC EDGAR 10-K XBRL](https://img.shields.io/badge/Source-SEC%20EDGAR%2010--K%20XBRL-green.svg)](https://weightedshares.com/methodology)
 
-Open, audited 5-year **SEC EDGAR 10-K** dataset comparing **Cash Buybacks, Stock-Based Compensation (SBC), RSU Tax Withholdings, Cover-Page vs. Weighted-Average Diluted Shares, and SBC-Adjusted Free Cash Flow (`FCF - SBC`)** across 50 flagship S&P 500 USD issuers (`250` annual 10-K filing rows with full CIK & accession-number traceability), paired with live Google Sheets `=IMPORTDATA` CSV feeds, a 1,070-formula Excel/Sheets workbook, runnable Python / DuckDB SQL / MCP scripts, and a curated SEC EDGAR & capital-allocation research library.
+Open, audited **SEC EDGAR 10-K** dataset comparing **Cash Buybacks, Stock-Based Compensation (SBC), RSU Tax Withholdings, Cover-Page vs. Weighted-Average Diluted Shares, and SBC-Adjusted Free Cash Flow (`FCF - SBC`)** across **151 flagship S&P 500 & U.S. large-cap issuers** (live-synced weekly from WeightedShares' SEC EDGAR engine) plus a curated **50-issuer, 250-row annual audit trail & 1,070-formula Excel/Sheets workbook**, live Google Sheets `=IMPORTDATA` CSV feeds, runnable Python / DuckDB SQL / MCP scripts, and a curated SEC EDGAR & capital-allocation research library.
 
 - **Live Screener & 10,400+ SEC Company Audits**: [https://weightedshares.com](https://weightedshares.com)
 - **SEC Accounting Guardrails & Methodology**: [https://weightedshares.com/methodology](https://weightedshares.com/methodology)
@@ -17,7 +17,7 @@ Open, audited 5-year **SEC EDGAR 10-K** dataset comparing **Cash Buybacks, Stock
 ## Contents
 
 - [Live Google Sheets & Python One-Liners](#live-google-sheets--python-one-liners-verified-weekly-mondays-0900-utc)
-- [Live Audited S&P 500 Top 50 Leaderboard](#live-audited-sp-500-top-50-leaderboard)
+- [Live Audited 151-Flagship Leaderboard](#live-audited-151-flagship-leaderboard)
 - [The 7 SEC Accounting Guardrails Enforced](#the-7-sec-accounting-guardrails-enforced)
 - [Included 1,070-Formula Multi-Tab Workbook](#included-1070-formula-multi-tab-workbook-workbook)
 - [Runnable Analysis Scripts (Python, SQL, Node MCP)](#runnable-analysis-scripts-python-sql-node-mcp)
@@ -30,13 +30,19 @@ Open, audited 5-year **SEC EDGAR 10-K** dataset comparing **Cash Buybacks, Stock
 ## Live Google Sheets & Python One-Liners (Verified Weekly Mondays 09:00 UTC)
 
 ### 1. Google Sheets (Zero-Setup Live Refresh)
-Open a blank sheet (`sheets.new`) and paste into cell `A1` for clean, pre-computed values (with strict `"N/A"` on balance-sheet Financials & REITs):
+Open a blank sheet (`sheets.new`) and paste into cell `A1` for **all 151 flagship S&P 500 & U.S. large-cap issuers** (live-aligned 1:1 with `weightedshares.com`, explicit fiscal windows & M&A flags, strict `"N/A"` on balance-sheet Financials & REITs):
+
+```excel
+=IMPORTDATA("https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/sp500-151-flagship-summary.csv")
+```
+
+Or pull the curated **50-issuer 5-year workbook companion table** (`FY21–FY25` / `FY22–FY26` 5-fiscal-year workbook window):
 
 ```excel
 =IMPORTDATA("https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/latest-top50-summary.csv")
 ```
 
-Paste into a second tab (`A1`) to pull all **250 annual SEC 10-K audit rows** (CIK, Form, Filed Date, Accession Number, and clickable SEC EDGAR URLs):
+Or pull all **250 annual SEC 10-K audit rows** (CIK, Form, Filed Date, Accession Number, and clickable SEC EDGAR URLs):
 
 ```excel
 =IMPORTDATA("https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/annual-sec-audit-trail.csv")
@@ -46,52 +52,52 @@ Paste into a second tab (`A1`) to pull all **250 annual SEC 10-K audit rows** (C
 ```python
 import pandas as pd
 
-url = "https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/latest-top50-summary.csv"
+url = "https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/sp500-151-flagship-summary.csv"
 df = pd.read_csv(url, na_values=["N/A"])
-print(df.sort_values("net_diluted_share_change_pct")[["ticker", "net_diluted_share_change_pct", "cash_buybacks_5y_musd", "gaap_sbc_5y_musd", "true_fcf_5y_musd"]].head(10))
+print(df[df["window_years"] >= 4].sort_values("net_diluted_share_change_pct")[["ticker", "window_span", "net_diluted_share_change_pct", "cash_buybacks_window_musd", "gaap_sbc_window_musd", "true_fcf_window_musd"]].head(10))
 ```
 
 ---
 
-## Live Audited S&P 500 Top 50 Leaderboard
+## Live Audited 151-Flagship Leaderboard
 
 <!-- AUTO-LEADERBOARD:START -->
-> **Last Weekly Verification (UTC)**: `2026-12-07T07:56:25.270Z` · **Live SEC EDGAR Engine**: `healthy` (151 flagship issuers, 7,610 annual SEC rows, 21,786 Form 4 rows, latest sync `2026-12-07T02:32:56.454Z`) · **MCP Endpoint**: online (5 tools)
-> **Dataset Scope**: 50 verified S&P 500 USD `10-K` issuers (250 annual filing rows) · **43 Standard FCF** (incl. 5 capital-light networks) · **7 Balance-Sheet Financials & REITs** (`True FCF = N/A`).
+> **Last Weekly Verification (UTC)**: `2026-12-07T08:21:39.548Z` · **Live SEC EDGAR Engine**: `healthy` (**151 flagship U.S. issuers synced live**, 7,623 annual SEC rows, 21,786 Form 4 rows, latest sync `2026-12-07T08:00:12.643Z`) · **MCP Endpoint**: online (5 tools)
+> **Window & Attribution Alignment**: Leaderboards below are generated directly from WeightedShares' live **151-issuer** SEC EDGAR feed (`data/sp500-151-flagship-summary.csv`, 138 Standard FCF / 13 Financial-REIT `N/A`) so every percentage, fiscal window (`FY2020–FY2025` or `FY2021–FY2026`), and all-stock M&A note matches `weightedshares.com/companies/<ticker>` 1:1. Issuers with <4 full public fiscal years (e.g., `RDDT`) are included in the CSV and excluded from 5-year rankings below.
 
-### Top 10 Net Share Cannibals (Largest 5-Year Diluted Share Reductions)
+### Top 10 Net Share Cannibals (151 Flagship Universe — Largest 5-Year Diluted Share Reductions)
 
-_Ranked by 5-year change in SEC weighted-average diluted shares. Cash buybacks and RSU tax withholding are reported separately (never summed). Historical SEC 10-K data only — not investment advice._
+_Cash buybacks and RSU tax withholding are reported separately (never summed). Historical SEC 10-K data only — not investment advice._
 
-| # | Ticker | Company | Sector | 5Y Diluted Change | 5Y Cash Buybacks | 5Y GAAP SBC | 5Y True FCF | Buybacks / SBC | Audit Notes |
-|---:|---|---|---|---:|---:|---:|---:|---:|---|
-| 1 | [**WFC**](https://weightedshares.com/companies/wfc) | Wells Fargo | Financials | -20.8% | $69.3B | $5.9B | N/A (Fin/REIT) | 11.8x | `financial_reit_fcf_excluded` |
-| 2 | [**CAT**](https://weightedshares.com/companies/cat) | Caterpillar Inc. | Industrials | -13.9% | $24.8B | $1.1B | $41.8B | 23.2x | `CLEAN` |
-| 3 | [**ADBE**](https://weightedshares.com/companies/adbe) | Adobe Inc. | Information Technology | -11.2% | $35.7B | $8.0B | $30.9B | 4.5x | `CLEAN` |
-| 4 | [**GS**](https://weightedshares.com/companies/gs) | Goldman Sachs | Financials | -10.7% | $34.9B | $14.6B | N/A (Fin/REIT) | 2.4x | `financial_reit_fcf_excluded` |
-| 5 | [**BAC**](https://weightedshares.com/companies/bac) | Bank of America | Financials | -10.3% | $69.3B | $16.0B | N/A (Fin/REIT) | 4.3x | `financial_reit_fcf_excluded` |
-| 6 | [**META**](https://weightedshares.com/companies/meta) | Meta Platforms | Communication Services | -10.0% | $148.6B | $72.3B | $130.2B | 2.1x | `multi_class_share_structure` |
-| 7 | [**AAPL**](https://weightedshares.com/companies/aapl) | Apple Inc. | Information Technology | -9.8% | $439.0B | $58.2B | $496.4B | 7.5x | `CLEAN` |
-| 8 | [**LIN**](https://weightedshares.com/companies/lin) | Linde plc | Materials | -9.5% | $22.8B | $700M | $27.2B | 32.6x | `CLEAN` |
-| 9 | [**JNJ**](https://weightedshares.com/companies/jnj) | Johnson & Johnson | Health Care | -9.1% | $22.9B | $6.0B | $88.8B | 3.8x | `CLEAN` |
-| 10 | [**MA**](https://weightedshares.com/companies/ma) | Mastercard | Financials | -8.7% | $46.4B | $2.2B | $60.7B | 21.6x | `multi_class_share_structure` |
+| # | Ticker | Company | Sector | Window | Diluted Change | Cash Buybacks | GAAP SBC | True FCF | Buybacks / SBC | Attribution & Audit Notes |
+|---:|---|---|---|---|---:|---:|---:|---:|---:|---|
+| 1 | [**GM**](https://weightedshares.com/companies/gm) | General Motors | Consumer | `FY2020-FY2025` | -32.5% | $26.7B | $1.8B | $49.5B | 14.7x | `CLEAN` |
+| 2 | [**HCA**](https://weightedshares.com/companies/hca) | HCA Healthcare | Healthcare | `FY2020-FY2025` | -30.3% | $35.1B | $1.8B | $25.7B | 19.5x | `CLEAN` |
+| 3 | [**VST**](https://weightedshares.com/companies/vst) | Vistra | Energy | `FY2020-FY2025` | -29.6% | $6.0B | $400M | $5.1B | 14.9x | `CLEAN` |
+| 4 | [**AZO**](https://weightedshares.com/companies/azo) | AutoZone | Retail | `FY2021-FY2026` | -26.0% | $14.8B | $531M | $9.7B | 27.8x | `CLEAN` |
+| 5 | [**LOW**](https://weightedshares.com/companies/low) | Lowe's | Retail | `FY2020-FY2025` | -25.3% | $37.5B | $1.1B | $35.4B | 33.2x | `CLEAN` |
+| 6 | [**ORLY**](https://weightedshares.com/companies/orly) | O'Reilly Automotive | Retail | `FY2020-FY2025` | -23.4% | $13.1B | $143M | $10.9B | 91.7x | `CLEAN` |
+| 7 | [**WFC**](https://weightedshares.com/companies/wfc) | Wells Fargo | Financials | `FY2020-FY2025` | -21.6% | $69.3B | $5.9B | N/A (Fin/REIT) | 11.8x | `financial_reit_fcf_excluded` |
+| 8 | [**CROX**](https://weightedshares.com/companies/crox) | Crocs | Consumer | `FY2020-FY2025` | -20.9% | $2.3B | $168M | $3.2B | 13.7x | `CLEAN` |
+| 9 | [**BKNG**](https://weightedshares.com/companies/bkng) | Booking Holdings | Consumer | `FY2020-FY2025` | -20.7% | $30.1B | $2.5B | $30.2B | 12.0x | `CLEAN` |
+| 10 | [**ULTA**](https://weightedshares.com/companies/ulta) | Ulta Beauty | Retail | `FY2020-FY2025` | -20.5% | $5.3B | $219M | $4.9B | 24.3x | `CLEAN` |
 
-### Top 10 Net Share Diluters (Largest 5-Year Diluted Share Expansion & SBC Context)
+### Top 10 Net Share Diluters (151 Flagship Universe — 4–5 Year Window, with M&A & Capital-Raise Attribution)
 
-_Share expansion can reflect equity grants (SBC), stock-funded M&A (e.g., Broadcom/VMware), or anti-dilutive GAAP EPS flips upon turning profitable. Always inspect the Audit Notes and linked SEC 10-K filings._
+_Share expansion can reflect employee SBC, all-stock M&A (e.g., AMD/Xilinx, SPGI/IHS Markit, AVGO/VMware, Unity/ironSource, Okta/Auth0), ATM/equity offerings (e.g., MSTR, BA), or anti-dilutive GAAP EPS flips. Always read the Attribution column alongside linked SEC 10-K filings._
 
-| # | Ticker | Company | Sector | 5Y Diluted Change | 5Y GAAP SBC | SBC % Rev | 5Y Cash Buybacks | 5Y True FCF | Audit Notes |
-|---:|---|---|---|---:|---:|---:|---:|---:|---|
-| 1 | [**PLTR**](https://weightedshares.com/companies/pltr) | Palantir Technologies | Information Technology | +33.4% | $3.2B | 24.5% | $139M | $1.2B | `multi_class_share_structure; antidilutive_eps_flip` |
-| 2 | [**AMD**](https://weightedshares.com/companies/amd) | Advanced Micro Devices | Information Technology | +33.1% | $5.9B | 4.8% | $8.6B | $10.7B | `CLEAN` |
-| 3 | [**PANW**](https://weightedshares.com/companies/panw) | Palo Alto Networks | Information Technology | +29.2% | $6.2B | 15.2% | $2.7B | $8.9B | `split_or_ma_discontinuity; antidilutive_eps_flip; cover_diluted_divergence_gt_12pct` |
-| 4 | [**SPGI**](https://weightedshares.com/companies/spgi) | S&P Global | Financials | +26.2% | $990M | 1.6% | $23.6B | $19.7B | `CLEAN` |
-| 5 | [**PLD**](https://weightedshares.com/companies/pld) | Prologis | Real Estate | +25.1% | $973M | 2.7% | $0M | N/A (Fin/REIT) | `financial_reit_fcf_excluded; cover_diluted_divergence_gt_12pct` |
-| 6 | [**AVGO**](https://weightedshares.com/companies/avgo) | Broadcom | Information Technology | +13.1% | $18.7B | 8.8% | $22.4B | $74.9B | `split_or_ma_discontinuity; cover_diluted_divergence_gt_12pct` |
-| 7 | [**UBER**](https://weightedshares.com/companies/uber) | Uber | Industrials | +11.8% | $8.5B | 4.7% | $7.8B | $11.1B | `antidilutive_eps_flip` |
-| 8 | [**CRWD**](https://weightedshares.com/companies/crwd) | CrowdStrike | Information Technology | +10.3% | $3.4B | 22.2% | N/A | $1.2B | `antidilutive_eps_flip` |
-| 9 | [**AMZN**](https://weightedshares.com/companies/amzn) | Amazon | Consumer Discretionary | +5.2% | $97.9B | 3.4% | $6.0B | -$56.7B | `split_or_ma_discontinuity; antidilutive_eps_flip; cover_diluted_divergence_gt_12pct` |
-| 10 | [**ORCL**](https://weightedshares.com/companies/orcl) | Oracle Corporation | Information Technology | +4.6% | $19.6B | 7.3% | $19.4B | -$18.4B | `CLEAN` |
+| # | Ticker | Company | Sector | Window | Diluted Change | GAAP SBC | SBC % Rev | Cash Buybacks | True FCF | Attribution & Audit Notes |
+|---:|---|---|---|---|---:|---:|---:|---:|---:|---|
+| 1 | [**MSTR**](https://weightedshares.com/companies/mstr) | Strategy (MicroStrategy) | Software | `FY2020-FY2025` | +186.7% | $308M | 12.6% | $0M | -$338M | `atm_equity_and_convertibles (Bitcoin treasury capital raises); multi_class (Dual-Class Equity (Class A / Class B)); antidilutive_eps_flip` |
+| 2 | [**NTRA**](https://weightedshares.com/companies/ntra) | Natera | Healthcare | `FY2020-FY2025` | +68.8% | $1.1B | 16.7% | N/A | -$2.1B | `CLEAN` |
+| 3 | [**U**](https://weightedshares.com/companies/u) | Unity Software | Software | `FY2021-FY2025` | +49.2% | $2.2B | 30.1% | $1.8B | -$1.4B | `ma_all_stock_acquisition (ironSource merger, Nov 2022)` |
+| 4 | [**OKTA**](https://weightedshares.com/companies/okta) | Okta | Software | `FY2021-FY2026` | +40.9% | $3.0B | 27.7% | $73M | -$750M | `ma_all_stock_acquisition (Auth0 stock acquisition, May 2021); antidilutive_eps_flip` |
+| 5 | [**MDB**](https://weightedshares.com/companies/mdb) | MongoDB | Software | `FY2021-FY2026` | +37.7% | $2.1B | 25.7% | $400M | -$1.4B | `CLEAN` |
+| 6 | [**RBLX**](https://weightedshares.com/companies/rblx) | Roblox | Communication | `FY2021-FY2025` | +36.3% | $3.6B | 26.7% | N/A | -$1.5B | `multi_class (Dual-Class Equity (Class A / Class B))` |
+| 7 | [**AMD**](https://weightedshares.com/companies/amd) | AMD | Semiconductors | `FY2020-FY2025` | +35.5% | $5.9B | 4.8% | $8.6B | $10.7B | `ma_all_stock_acquisition (Xilinx ~429M shares, Feb 2022; ZT Systems ~9M)` |
+| 8 | [**BA**](https://weightedshares.com/companies/ba) | Boeing | Industrials | `FY2020-FY2025` | +34.1% | $3.1B | 0.8% | N/A | -$16.9B | `equity_capital_raise (Oct 2024 common & mandatory convertible offering)` |
+| 9 | [**PLTR**](https://weightedshares.com/companies/pltr) | Palantir | Software | `FY2021-FY2025` | +33.4% | $2.4B | 21.1% | $139M | $1.7B | `multi_class (3-Class Equity (Class A / B / F)); antidilutive_eps_flip` |
+| 10 | [**PANW**](https://weightedshares.com/companies/panw) | Palo Alto Networks | Software | `FY2021-FY2026` | +32.1% | $6.2B | 15.2% | $2.7B | $8.9B | `antidilutive_eps_flip` |
 <!-- AUTO-LEADERBOARD:END -->
 
 ---

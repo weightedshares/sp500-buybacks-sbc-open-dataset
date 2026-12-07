@@ -1,18 +1,20 @@
 {
-  "verifiedAt": "2026-12-07T07:56:25.270Z",
+  "verifiedAt": "2026-12-07T08:21:39.548Z",
   "healthEndpoint": "https://weightedshares.com/api/health?strict=1",
+  "companiesEndpoint": "https://weightedshares.com/api/companies",
   "serviceStatus": "healthy",
   "syncedCompanies": 151,
-  "annualRows": 7610,
-  "quarterlyRows": 3896,
+  "liveFlagshipExported": 151,
+  "annualRows": 7623,
+  "quarterlyRows": 3904,
   "insiderTransactionRows": 21786,
-  "newestFlagshipSyncAt": "2026-12-07T02:32:56.454Z",
+  "newestFlagshipSyncAt": "2026-12-07T08:00:12.643Z",
   "mcpCheck": {
     "ok": true,
     "status": 200,
     "toolCount": 5
   },
-  "openDatasetIssuers": 50,
-  "openDatasetAnnualRows": 250,
+  "workbookTop50Issuers": 50,
+  "workbookAnnualRows": 250,
   "methodologyUrl": "https://weightedshares.com/methodology"
 }

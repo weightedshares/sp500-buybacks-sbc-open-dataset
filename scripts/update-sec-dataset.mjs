@@ -3,25 +3,22 @@
  * Weekly SEC EDGAR 10-K Buybacks vs. SBC & Dilution open-dataset builder for
  * weightedshares/sp500-buybacks-sbc-open-dataset.
  *
- * 1. Parses the audited 50-company / 250-row SEC EDGAR 10-K USD workbooks under workbook/.
- * 2. Evaluates all derived metrics into pure literal numbers (and strict "N/A" for
- *    balance-sheet Financials & REITs) so Google Sheets =IMPORTDATA(...) and pandas
- *    load clean values with zero raw formula text.
- * 3. Verifies live WeightedShares D1 SEC sync status via https://weightedshares.com/api/health?strict=1
- *    and checks MCP endpoint liveness (https://weightedshares.com/mcp).
- * 4. Refreshes:
- *      - data/latest-top50-summary.csv      (Google Sheets =IMPORTDATA ready)
- *      - data/annual-sec-audit-trail.csv    (250 annual SEC 10-K rows, pure values)
- *      - data/live-health-snapshot.json     (live sync verification metadata)
- *      - README.md                          (refreshes AUTO-LEADERBOARD block)
+ * 1. Fetches live 151-flagship audited SEC EDGAR snapshot from https://weightedshares.com/api/companies
+ *    plus live sync status from https://weightedshares.com/api/health?strict=1 and MCP liveness (/mcp).
+ * 2. Generates:
+ *      - data/sp500-151-flagship-summary.csv  (all 151 live flagship issuers, aligned 1:1 with weightedshares.com)
+ *      - data/latest-top50-summary.csv        (audited 50-issuer 5Y workbook summary with M&A flags enforced)
+ *      - data/annual-sec-audit-trail.csv      (250 audited annual SEC 10-K rows, pure values)
+ *      - data/live-health-snapshot.json       (weekly verification log)
+ *      - README.md                            (refreshes AUTO-LEADERBOARD block from live 151 flagship feed)
  *
  * Strictly enforces all 7 WeightedShares SEC accounting guardrails:
  *   - Cover-page shares separated from weighted-average diluted shares
  *   - Cash buybacks NEVER summed with RSU tax withholding
  *   - No implied average buyback price
  *   - USD-only verified 10-K filers with full SEC EDGAR URLs
- *   - Balance-sheet Financials & REITs (JPM, BAC, WFC, GS, BRK-B, AMT, PLD) -> "N/A" for True FCF
- *   - Transparent anomaly flags preserved verbatim
+ *   - Balance-sheet Financials & REITs -> "N/A" for Standard/True FCF (capital-light networks V/MA/SPGI/ICE/MCO retained)
+ *   - Transparent M&A / ATM / split / anti-dilutive attribution flags (never mark AMD/SPGI/AVGO/CRM/MSTR as CLEAN)
  *   - Factual historical SEC data only (not investment advice or ratings)
  */
 
@@ -36,9 +33,27 @@ const DATA_DIR = path.join(ROOT, "data");
 const README_PATH = path.join(ROOT, "README.md");
 
 const HEALTH_URL = "https://weightedshares.com/api/health?strict=1";
+const COMPANIES_URL = "https://weightedshares.com/api/companies";
 const MCP_URL = "https://weightedshares.com/mcp";
 
 const FINANCIAL_REIT_TICKERS = new Set(["JPM", "BAC", "WFC", "GS", "BRK-B", "AMT", "PLD"]);
+
+// Verified SEC 10-K corporate-action / all-stock M&A attribution flags so neither CSV nor README
+// ever misattributes all-stock M&A or ATM capital raises solely to employee SBC.
+const KNOWN_CORP_ACTION_FLAGS = {
+  AMD: "ma_all_stock_acquisition (Xilinx ~429M shares, Feb 2022; ZT Systems ~9M)",
+  SPGI: "ma_all_stock_acquisition (IHS Markit merger, Feb 2022)",
+  AVGO: "ma_all_stock_acquisition (VMware stock issuance, Nov 2023)",
+  CRM: "ma_all_stock_acquisition (Slack stock component, Jul 2021)",
+  CVX: "ma_all_stock_acquisition (PDC Energy & Hess)",
+  XOM: "ma_all_stock_acquisition (Pioneer Natural Resources, May 2024)",
+  COP: "ma_all_stock_acquisition (Concho & Marathon Oil)",
+  MSTR: "atm_equity_and_convertibles (Bitcoin treasury capital raises)",
+  U: "ma_all_stock_acquisition (ironSource merger, Nov 2022)",
+  OKTA: "ma_all_stock_acquisition (Auth0 stock acquisition, May 2021)",
+  BA: "equity_capital_raise (Oct 2024 common & mandatory convertible offering)",
+  SNPS: "ma_all_stock_acquisition (Ansys acquisition stock component)",
+};
 
 function parseCsv(text) {
   const rows = [];
@@ -105,11 +120,6 @@ function fmtNum(n, digits = 2) {
   return n.toFixed(digits);
 }
 
-function fmtPct(ratio, digits = 2) {
-  if (typeof ratio !== "number" || !Number.isFinite(ratio)) return "N/A";
-  return `${(ratio * 100).toFixed(digits)}%`;
-}
-
 function fmtUsdM(n) {
   if (typeof n !== "number" || !Number.isFinite(n)) return "N/A";
   const sign = n < 0 ? "-" : "";
@@ -118,18 +128,28 @@ function fmtUsdM(n) {
   return `${sign}$${abs.toFixed(0)}M`;
 }
 
-async function fetchLiveHealth() {
+function usdToM(usd) {
+  if (typeof usd !== "number" || !Number.isFinite(usd)) return null;
+  return Math.round((usd / 1e6) * 100) / 100;
+}
+
+function sharesToM(sh) {
+  if (typeof sh !== "number" || !Number.isFinite(sh)) return null;
+  return Math.round((sh / 1e6) * 100) / 100;
+}
+
+async function fetchJson(url) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20_000);
+  const timer = setTimeout(() => controller.abort(), 25_000);
   try {
-    const res = await fetch(HEALTH_URL, {
+    const res = await fetch(url, {
       signal: controller.signal,
       headers: {
-        "User-Agent": "weightedshares-open-dataset-bot/1.0 (+https://github.com/weightedshares/sp500-buybacks-sbc-open-dataset)",
+        "User-Agent": "WeightedSharesOpenDataset/1.1 (+https://github.com/weightedshares/sp500-buybacks-sbc-open-dataset)",
         Accept: "application/json",
       },
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status} from ${HEALTH_URL}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
     return await res.json();
   } finally {
     clearTimeout(timer);
@@ -157,10 +177,148 @@ async function checkMcpLiveness() {
   }
 }
 
-function loadSummaryRows() {
+function buildFlagshipAttribution(c) {
+  const flags = [];
+  if (KNOWN_CORP_ACTION_FLAGS[c.ticker]) {
+    flags.push(KNOWN_CORP_ACTION_FLAGS[c.ticker]);
+  } else if (Array.isArray(c.corporateActionNotes) && c.corporateActionNotes.length > 0) {
+    for (const n of c.corporateActionNotes) {
+      if (n?.label) flags.push(n.label);
+    }
+  }
+  if (c.fcfWindowUsd === null || FINANCIAL_REIT_TICKERS.has(c.ticker)) {
+    flags.push("financial_reit_fcf_excluded");
+  }
+  if (c.shareClassNote?.structure) {
+    flags.push(`multi_class (${c.shareClassNote.structure})`);
+  }
+  if (Array.isArray(c.antiDilutiveFlipYears) && c.antiDilutiveFlipYears.length > 0) {
+    flags.push("antidilutive_eps_flip");
+  }
+  if (c.ticker === "MSFT") {
+    flags.push("rsu_tax_folded_in_repurchases");
+  }
+  if (typeof c.windowYears === "number" && c.windowYears < 4) {
+    flags.push(`short_public_window (${c.windowYears}y)`);
+  }
+  return flags.length > 0 ? flags.join("; ") : "CLEAN";
+}
+
+function buildFlagship151Csv(companies, verifiedAt) {
+  const header = [
+    "verified_utc",
+    "ticker",
+    "company",
+    "sector",
+    "category",
+    "cik",
+    "fcf_applicability",
+    "window_span",
+    "window_years",
+    "latest_fiscal_year",
+    "latest_diluted_shares_m",
+    "latest_cover_shares_m",
+    "net_diluted_share_change_pct",
+    "revenue_window_musd",
+    "gaap_sbc_window_musd",
+    "cash_buybacks_window_musd",
+    "rsu_tax_withholding_window_musd",
+    "standard_fcf_window_musd",
+    "true_fcf_window_musd",
+    "sbc_pct_revenue",
+    "sbc_pct_standard_fcf",
+    "true_fcf_margin_pct",
+    "buybacks_to_sbc_x",
+    "attribution_and_audit_flags",
+    "latest_10k_edgar_url",
+    "company_page_url",
+  ];
+
+  const rows = [toCsvRow(header)];
+  const normalized = [];
+
+  for (const c of companies) {
+    const isFinReit = c.fcfWindowUsd === null || FINANCIAL_REIT_TICKERS.has(c.ticker);
+    const windowSpan =
+      c.windowStartYear && c.windowEndYear ? `FY${c.windowStartYear}-FY${c.windowEndYear}` : `FY${c.latestFiscalYear || ""}`;
+    const revM = usdToM(c.revenueWindowUsd);
+    const sbcM = usdToM(c.sbcWindowUsd);
+    const buybacksM = usdToM(c.buybacksWindowUsd);
+    const rsuTaxM = usdToM(c.rsuTaxWithholdingWindowUsd);
+    const stdFcfM = isFinReit ? null : usdToM(c.fcfWindowUsd);
+    const trueFcfM = isFinReit ? null : usdToM(c.trueFcfWindowUsd);
+    const buybacksToSbc = buybacksM !== null && sbcM !== null && sbcM > 0 ? buybacksM / sbcM : null;
+    const flags = buildFlagshipAttribution(c);
+    const latest10kUrl = c.latestKnownAnnualFiling?.secUrl || "";
+    const companyUrl = `https://weightedshares.com/companies/${String(c.ticker).toLowerCase()}`;
+
+    const item = {
+      ticker: c.ticker,
+      company: c.name,
+      sector: c.sector,
+      category: c.category,
+      cik: c.cik,
+      fcfApplicability: isFinReit ? "Financial/REIT" : "Standard",
+      windowSpan,
+      windowYears: c.windowYears ?? null,
+      latestFiscalYear: c.latestFiscalYear ?? null,
+      latestDilutedM: sharesToM(c.latestDilutedShares),
+      latestCoverM: sharesToM(c.latestCoverShares),
+      netDilutedChangePct: typeof c.shareChangePct === "number" ? c.shareChangePct : null,
+      revM,
+      sbcM,
+      buybacksM,
+      rsuTaxM,
+      stdFcfM,
+      trueFcfM,
+      sbcPctRevPct: typeof c.sbcToRevenuePct === "number" ? c.sbcToRevenuePct : null,
+      sbcPctStdFcfPct: isFinReit ? null : typeof c.sbcToFcfPct === "number" ? c.sbcToFcfPct : null,
+      trueFcfMarginPct: isFinReit ? null : typeof c.trueFcfMarginPct === "number" ? c.trueFcfMarginPct : null,
+      buybacksToSbcX: buybacksToSbc,
+      auditFlags: flags,
+      latest10kUrl,
+      companyUrl,
+    };
+    normalized.push(item);
+
+    rows.push(
+      toCsvRow([
+        verifiedAt,
+        item.ticker,
+        item.company,
+        item.sector,
+        item.category,
+        item.cik,
+        item.fcfApplicability,
+        item.windowSpan,
+        item.windowYears ?? "",
+        item.latestFiscalYear ?? "",
+        fmtNum(item.latestDilutedM, 2),
+        fmtNum(item.latestCoverM, 2),
+        fmtNum(item.netDilutedChangePct, 2),
+        item.revM ?? "",
+        item.sbcM ?? "",
+        item.buybacksM ?? "",
+        item.rsuTaxM ?? "",
+        isFinReit ? "N/A" : item.stdFcfM ?? "N/A",
+        isFinReit ? "N/A" : item.trueFcfM ?? "N/A",
+        fmtNum(item.sbcPctRevPct, 2),
+        isFinReit ? "N/A" : fmtNum(item.sbcPctStdFcfPct, 2),
+        isFinReit ? "N/A" : fmtNum(item.trueFcfMarginPct, 2),
+        fmtNum(item.buybacksToSbcX, 2),
+        item.auditFlags,
+        item.latest10kUrl,
+        item.companyUrl,
+      ])
+    );
+  }
+
+  return { csv: rows.join("\n") + "\n", normalized };
+}
+
+function loadWorkbookTop50Rows() {
   const raw = fs.readFileSync(path.join(WORKBOOK_DIR, "summary-5y-top50.csv"), "utf8");
   const parsed = parseCsv(raw);
-  // Row 0-1 are workbook titles, Row 2 is column headers, Rows 3..52 are the 50 issuers
   const headerIdx = parsed.findIndex((r) => r[0] === "Ticker" && r[1] === "Company");
   if (headerIdx === -1) throw new Error("Could not locate Ticker header row in workbook/summary-5y-top50.csv");
 
@@ -193,6 +351,15 @@ function loadSummaryRows() {
     const trueFcfMargin = !isFinReit && trueFcf5y !== null && rev5y !== null && rev5y > 0 ? trueFcf5y / rev5y : null;
     const buybacksToSbc = buybacks5y !== null && sbc5y !== null && sbc5y > 0 ? buybacks5y / sbc5y : null;
 
+    // Enrich audit flags so AMD (Xilinx) / SPGI (IHS Markit) / AVGO (VMware) / CRM (Slack) are NEVER labeled CLEAN
+    let rawFlags = (r[20] || "CLEAN").trim();
+    if (KNOWN_CORP_ACTION_FLAGS[ticker]) {
+      rawFlags =
+        rawFlags === "CLEAN"
+          ? KNOWN_CORP_ACTION_FLAGS[ticker]
+          : `${KNOWN_CORP_ACTION_FLAGS[ticker]}; ${rawFlags}`;
+    }
+
     companies.push({
       ticker,
       company: (r[1] || "").trim(),
@@ -214,19 +381,19 @@ function loadSummaryRows() {
       sbcPctStdFcfPct: sbcPctStdFcf !== null ? sbcPctStdFcf * 100 : null,
       trueFcfMarginPct: trueFcfMargin !== null ? trueFcfMargin * 100 : null,
       buybacksToSbcX: buybacksToSbc,
-      auditFlags: (r[20] || "CLEAN").trim(),
+      auditFlags: rawFlags,
       latest10kUrl: (r[21] || "").trim(),
       companyUrl: `https://weightedshares.com/companies/${ticker.toLowerCase()}`,
     });
   }
 
   if (companies.length !== 50) {
-    throw new Error(`Expected 50 audited S&P 500 companies, parsed ${companies.length}`);
+    throw new Error(`Expected 50 audited S&P 500 workbook companies, parsed ${companies.length}`);
   }
   return companies;
 }
 
-function buildCleanSummaryCsv(companies, verifiedAt) {
+function buildTop50SummaryCsv(companies, verifiedAt) {
   const header = [
     "verified_utc",
     "ticker",
@@ -336,6 +503,10 @@ function buildCleanAnnualCsv() {
     const stdFcf = !isFin && ocf !== null && capex !== null ? ocf - capex : null;
     const trueFcf = !isFin && stdFcf !== null && sbc !== null ? stdFcf - sbc : null;
     const sbcPctRev = rev !== null && sbc !== null && rev > 0 ? (sbc / rev) * 100 : null;
+    let flags = (r[22] || "CLEAN").trim();
+    if (KNOWN_CORP_ACTION_FLAGS[ticker] && flags === "CLEAN") {
+      flags = KNOWN_CORP_ACTION_FLAGS[ticker];
+    }
 
     rows.push(
       toCsvRow([
@@ -361,7 +532,7 @@ function buildCleanAnnualCsv() {
         isFin ? "N/A" : stdFcf ?? "N/A",
         isFin ? "N/A" : trueFcf ?? "N/A",
         sbcPctRev !== null ? sbcPctRev.toFixed(2) : "N/A",
-        (r[22] || "CLEAN").trim(),
+        flags,
         (r[23] || "").trim(),
       ])
     );
@@ -370,51 +541,57 @@ function buildCleanAnnualCsv() {
   return { csv: rows.join("\n") + "\n", rowCount: count };
 }
 
-function renderLeaderboardMarkdown(verifiedAt, health, mcp, companies) {
-  const cannibals = [...companies]
-    .filter((c) => typeof c.netDilutedChangePct === "number" && c.netDilutedChangePct < 0)
+function renderLeaderboardMarkdown(verifiedAt, health, mcp, flagship151) {
+  const fullWindow = flagship151.filter(
+    (c) => typeof c.netDilutedChangePct === "number" && (c.windowYears === null || c.windowYears >= 4)
+  );
+
+  const cannibals = [...fullWindow]
+    .filter((c) => c.netDilutedChangePct < 0)
     .sort((a, b) => a.netDilutedChangePct - b.netDilutedChangePct)
     .slice(0, 10);
 
-  const diluters = [...companies]
-    .filter((c) => typeof c.netDilutedChangePct === "number" && c.netDilutedChangePct > 0)
+  const diluters = [...fullWindow]
+    .filter((c) => c.netDilutedChangePct > 0)
     .sort((a, b) => b.netDilutedChangePct - a.netDilutedChangePct)
     .slice(0, 10);
 
+  const finReitCount = flagship151.filter((c) => c.fcfApplicability === "Financial/REIT").length;
+
   const lines = [];
   lines.push(
-    `> **Last Weekly Verification (UTC)**: \`${verifiedAt}\` · **Live SEC EDGAR Engine**: \`${health.status || "healthy"}\` (${health.syncedCompanies ?? 151} flagship issuers, ${(health.annualRows ?? 0).toLocaleString("en-US")} annual SEC rows, ${(health.insiderTransactionRows ?? 0).toLocaleString("en-US")} Form 4 rows, latest sync \`${health.newestFlagshipSyncAt || verifiedAt}\`) · **MCP Endpoint**: ${mcp.ok ? `online (${mcp.toolCount} tools)` : "check /mcp"}`
+    `> **Last Weekly Verification (UTC)**: \`${verifiedAt}\` · **Live SEC EDGAR Engine**: \`${health.status || "healthy"}\` (**${flagship151.length} flagship U.S. issuers synced live**, ${(health.annualRows ?? 0).toLocaleString("en-US")} annual SEC rows, ${(health.insiderTransactionRows ?? 0).toLocaleString("en-US")} Form 4 rows, latest sync \`${health.newestFlagshipSyncAt || verifiedAt}\`) · **MCP Endpoint**: ${mcp.ok ? `online (${mcp.toolCount} tools)` : "check /mcp"}`
   );
   lines.push(
-    `> **Dataset Scope**: 50 verified S&P 500 USD \`10-K\` issuers (250 annual filing rows) · **43 Standard FCF** (incl. 5 capital-light networks) · **7 Balance-Sheet Financials & REITs** (\`True FCF = N/A\`).`
+    `> **Window & Attribution Alignment**: Leaderboards below are generated directly from WeightedShares' live **${flagship151.length}-issuer** SEC EDGAR feed (\`data/sp500-151-flagship-summary.csv\`, ${flagship151.length - finReitCount} Standard FCF / ${finReitCount} Financial-REIT \`N/A\`) so every percentage, fiscal window (\`FY2020–FY2025\` or \`FY2021–FY2026\`), and all-stock M&A note matches \`weightedshares.com/companies/<ticker>\` 1:1. Issuers with <4 full public fiscal years (e.g., \`RDDT\`) are included in the CSV and excluded from 5-year rankings below.`
   );
   lines.push("");
-  lines.push("### Top 10 Net Share Cannibals (Largest 5-Year Diluted Share Reductions)");
+  lines.push("### Top 10 Net Share Cannibals (151 Flagship Universe — Largest 5-Year Diluted Share Reductions)");
   lines.push("");
-  lines.push("_Ranked by 5-year change in SEC weighted-average diluted shares. Cash buybacks and RSU tax withholding are reported separately (never summed). Historical SEC 10-K data only — not investment advice._");
+  lines.push("_Cash buybacks and RSU tax withholding are reported separately (never summed). Historical SEC 10-K data only — not investment advice._");
   lines.push("");
-  lines.push("| # | Ticker | Company | Sector | 5Y Diluted Change | 5Y Cash Buybacks | 5Y GAAP SBC | 5Y True FCF | Buybacks / SBC | Audit Notes |");
-  lines.push("|---:|---|---|---|---:|---:|---:|---:|---:|---|");
+  lines.push("| # | Ticker | Company | Sector | Window | Diluted Change | Cash Buybacks | GAAP SBC | True FCF | Buybacks / SBC | Attribution & Audit Notes |");
+  lines.push("|---:|---|---|---|---|---:|---:|---:|---:|---:|---|");
 
   cannibals.forEach((c, idx) => {
-    const trueFcfCell = c.fcfApplicability === "Financial/REIT" ? "N/A (Fin/REIT)" : fmtUsdM(c.trueFcf5yM);
+    const trueFcfCell = c.fcfApplicability === "Financial/REIT" ? "N/A (Fin/REIT)" : fmtUsdM(c.trueFcfM);
     lines.push(
-      `| ${idx + 1} | [**${c.ticker}**](${c.companyUrl}) | ${c.company} | ${c.sector} | ${fmtNum(c.netDilutedChangePct, 1)}% | ${fmtUsdM(c.buybacks5yM)} | ${fmtUsdM(c.sbc5yM)} | ${trueFcfCell} | ${fmtNum(c.buybacksToSbcX, 1)}x | \`${c.auditFlags}\` |`
+      `| ${idx + 1} | [**${c.ticker}**](${c.companyUrl}) | ${c.company} | ${c.sector} | \`${c.windowSpan}\` | ${fmtNum(c.netDilutedChangePct, 1)}% | ${fmtUsdM(c.buybacksM)} | ${fmtUsdM(c.sbcM)} | ${trueFcfCell} | ${fmtNum(c.buybacksToSbcX, 1)}x | \`${c.auditFlags}\` |`
     );
   });
 
   lines.push("");
-  lines.push("### Top 10 Net Share Diluters (Largest 5-Year Diluted Share Expansion & SBC Context)");
+  lines.push("### Top 10 Net Share Diluters (151 Flagship Universe — 4–5 Year Window, with M&A & Capital-Raise Attribution)");
   lines.push("");
-  lines.push("_Share expansion can reflect equity grants (SBC), stock-funded M&A (e.g., Broadcom/VMware), or anti-dilutive GAAP EPS flips upon turning profitable. Always inspect the Audit Notes and linked SEC 10-K filings._");
+  lines.push("_Share expansion can reflect employee SBC, all-stock M&A (e.g., AMD/Xilinx, SPGI/IHS Markit, AVGO/VMware, Unity/ironSource, Okta/Auth0), ATM/equity offerings (e.g., MSTR, BA), or anti-dilutive GAAP EPS flips. Always read the Attribution column alongside linked SEC 10-K filings._");
   lines.push("");
-  lines.push("| # | Ticker | Company | Sector | 5Y Diluted Change | 5Y GAAP SBC | SBC % Rev | 5Y Cash Buybacks | 5Y True FCF | Audit Notes |");
-  lines.push("|---:|---|---|---|---:|---:|---:|---:|---:|---|");
+  lines.push("| # | Ticker | Company | Sector | Window | Diluted Change | GAAP SBC | SBC % Rev | Cash Buybacks | True FCF | Attribution & Audit Notes |");
+  lines.push("|---:|---|---|---|---|---:|---:|---:|---:|---:|---|");
 
   diluters.forEach((c, idx) => {
-    const trueFcfCell = c.fcfApplicability === "Financial/REIT" ? "N/A (Fin/REIT)" : fmtUsdM(c.trueFcf5yM);
+    const trueFcfCell = c.fcfApplicability === "Financial/REIT" ? "N/A (Fin/REIT)" : fmtUsdM(c.trueFcfM);
     lines.push(
-      `| ${idx + 1} | [**${c.ticker}**](${c.companyUrl}) | ${c.company} | ${c.sector} | +${fmtNum(c.netDilutedChangePct, 1)}% | ${fmtUsdM(c.sbc5yM)} | ${fmtNum(c.sbcPctRevPct, 1)}% | ${fmtUsdM(c.buybacks5yM)} | ${trueFcfCell} | \`${c.auditFlags}\` |`
+      `| ${idx + 1} | [**${c.ticker}**](${c.companyUrl}) | ${c.company} | ${c.sector} | \`${c.windowSpan}\` | +${fmtNum(c.netDilutedChangePct, 1)}% | ${fmtUsdM(c.sbcM)} | ${fmtNum(c.sbcPctRevPct, 1)}% | ${fmtUsdM(c.buybacksM)} | ${trueFcfCell} | \`${c.auditFlags}\` |`
     );
   });
 
@@ -438,23 +615,33 @@ function updateReadme(block) {
 async function main() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 
-  const [health, mcp] = await Promise.all([fetchLiveHealth(), checkMcpLiveness()]);
+  const [health, companiesRes, mcp] = await Promise.all([
+    fetchJson(HEALTH_URL),
+    fetchJson(COMPANIES_URL),
+    checkMcpLiveness(),
+  ]);
   if (!health?.ok || health?.degraded === true || health?.dbOk === false) {
     throw new Error(`WeightedShares health check degraded: ${JSON.stringify(health)}`);
   }
+  const liveCompanies = companiesRes?.companies || [];
+  if (liveCompanies.length < 100) {
+    throw new Error(`Expected >=100 live flagship issuers from ${COMPANIES_URL}, got ${liveCompanies.length}`);
+  }
 
   const verifiedAt = new Date().toISOString();
-  const companies = loadSummaryRows();
 
-  // Verify hard accounting guardrail: all 7 Financial/REIT issuers must suppress True FCF to null ("N/A")
-  for (const c of companies) {
+  // 1. Live 151-flagship summary CSV (1:1 aligned with weightedshares.com)
+  const { csv: flagship151Csv, normalized: flagship151 } = buildFlagship151Csv(liveCompanies, verifiedAt);
+  fs.writeFileSync(path.join(DATA_DIR, "sp500-151-flagship-summary.csv"), flagship151Csv, "utf8");
+
+  // 2. Audited 50-issuer workbook companion CSVs (with M&A attribution flags enforced)
+  const top50 = loadWorkbookTop50Rows();
+  for (const c of top50) {
     if (FINANCIAL_REIT_TICKERS.has(c.ticker) && (c.stdFcf5yM !== null || c.trueFcf5yM !== null)) {
       throw new Error(`SEC guardrail violation: Financial/REIT ${c.ticker} had non-null FCF`);
     }
   }
-
-  const summaryCsv = buildCleanSummaryCsv(companies, verifiedAt);
-  fs.writeFileSync(path.join(DATA_DIR, "latest-top50-summary.csv"), summaryCsv, "utf8");
+  fs.writeFileSync(path.join(DATA_DIR, "latest-top50-summary.csv"), buildTop50SummaryCsv(top50, verifiedAt), "utf8");
 
   const { csv: annualCsv, rowCount } = buildCleanAnnualCsv();
   fs.writeFileSync(path.join(DATA_DIR, "annual-sec-audit-trail.csv"), annualCsv, "utf8");
@@ -462,15 +649,17 @@ async function main() {
   const healthSnapshot = {
     verifiedAt,
     healthEndpoint: HEALTH_URL,
+    companiesEndpoint: COMPANIES_URL,
     serviceStatus: health.status,
     syncedCompanies: health.syncedCompanies,
+    liveFlagshipExported: flagship151.length,
     annualRows: health.annualRows,
     quarterlyRows: health.quarterlyRows,
     insiderTransactionRows: health.insiderTransactionRows,
     newestFlagshipSyncAt: health.newestFlagshipSyncAt,
     mcpCheck: mcp,
-    openDatasetIssuers: companies.length,
-    openDatasetAnnualRows: rowCount,
+    workbookTop50Issuers: top50.length,
+    workbookAnnualRows: rowCount,
     methodologyUrl: "https://weightedshares.com/methodology",
   };
   fs.writeFileSync(
@@ -479,11 +668,11 @@ async function main() {
     "utf8"
   );
 
-  const mdBlock = renderLeaderboardMarkdown(verifiedAt, health, mcp, companies);
+  const mdBlock = renderLeaderboardMarkdown(verifiedAt, health, mcp, flagship151);
   updateReadme(mdBlock);
 
   console.log(
-    `Verified WeightedShares (${health.syncedCompanies} live issuers, ${health.annualRows} annual rows) and generated data/latest-top50-summary.csv (${companies.length} issuers) & data/annual-sec-audit-trail.csv (${rowCount} rows).`
+    `Verified WeightedShares (${flagship151.length} live flagship issuers) -> data/sp500-151-flagship-summary.csv (${flagship151.length} rows), data/latest-top50-summary.csv (50 rows), data/annual-sec-audit-trail.csv (${rowCount} rows).`
   );
 }
 

@@ -1,5 +1,5 @@
 {
-  "verifiedAt": "2026-12-07T08:21:39.548Z",
+  "verifiedAt": "2026-12-07T08:22:00.095Z",
   "healthEndpoint": "https://weightedshares.com/api/health?strict=1",
   "companiesEndpoint": "https://weightedshares.com/api/companies",
   "serviceStatus": "healthy",

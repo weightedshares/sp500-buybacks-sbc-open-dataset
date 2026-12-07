@@ -62,7 +62,7 @@ print(df[df["window_years"] >= 4].sort_values("net_diluted_share_change_pct")[["
 ## Live Audited 151-Flagship Leaderboard
 
 <!-- AUTO-LEADERBOARD:START -->
-> **Last Weekly Verification (UTC)**: `2026-12-07T08:21:39.548Z` · **Live SEC EDGAR Engine**: `healthy` (**151 flagship U.S. issuers synced live**, 7,623 annual SEC rows, 21,786 Form 4 rows, latest sync `2026-12-07T08:00:12.643Z`) · **MCP Endpoint**: online (5 tools)
+> **Last Weekly Verification (UTC)**: `2026-12-07T08:22:00.095Z` · **Live SEC EDGAR Engine**: `healthy` (**151 flagship U.S. issuers synced live**, 7,623 annual SEC rows, 21,786 Form 4 rows, latest sync `2026-12-07T08:00:12.643Z`) · **MCP Endpoint**: online (5 tools)
 > **Window & Attribution Alignment**: Leaderboards below are generated directly from WeightedShares' live **151-issuer** SEC EDGAR feed (`data/sp500-151-flagship-summary.csv`, 138 Standard FCF / 13 Financial-REIT `N/A`) so every percentage, fiscal window (`FY2020–FY2025` or `FY2021–FY2026`), and all-stock M&A note matches `weightedshares.com/companies/<ticker>` 1:1. Issuers with <4 full public fiscal years (e.g., `RDDT`) are included in the CSV and excluded from 5-year rankings below.
 
 ### Top 10 Net Share Cannibals (151 Flagship Universe — Largest 5-Year Diluted Share Reductions)

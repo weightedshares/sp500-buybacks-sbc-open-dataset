@@ -56,7 +56,7 @@ print(df.sort_values("net_diluted_share_change_pct")[["ticker", "net_diluted_sha
 ## Live Audited S&P 500 Top 50 Leaderboard
 
 <!-- AUTO-LEADERBOARD:START -->
-> **Last Weekly Verification (UTC)**: `2026-12-07T07:55:30.476Z` · **Live SEC EDGAR Engine**: `healthy` (151 flagship issuers, 7,610 annual SEC rows, 21,786 Form 4 rows, latest sync `2026-12-07T02:32:56.454Z`) · **MCP Endpoint**: online (5 tools)
+> **Last Weekly Verification (UTC)**: `2026-12-07T07:56:25.270Z` · **Live SEC EDGAR Engine**: `healthy` (151 flagship issuers, 7,610 annual SEC rows, 21,786 Form 4 rows, latest sync `2026-12-07T02:32:56.454Z`) · **MCP Endpoint**: online (5 tools)
 > **Dataset Scope**: 50 verified S&P 500 USD `10-K` issuers (250 annual filing rows) · **43 Standard FCF** (incl. 5 capital-light networks) · **7 Balance-Sheet Financials & REITs** (`True FCF = N/A`).
 
 ### Top 10 Net Share Cannibals (Largest 5-Year Diluted Share Reductions)

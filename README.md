@@ -4,6 +4,10 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Coverage: 498 S&P 500 | 2,476 SEC 10-K Rows](https://img.shields.io/badge/Coverage-498%20S%26P%20500%20%7C%202%2C476%2010--K%20Rows-green.svg)](data/sp500-full-5y-summary.csv)
 [![10-K Footnotes: 535 Issuers | 1,815 Verbatim SEC Quotes](https://img.shields.io/badge/10--K%20Footnotes-535%20Issuers%20%7C%20100%25%20SEC%20Verbatim-0ea5e9.svg)](data/sp500_10k_footnotes_latest.csv)
+[![Open Live Google Sheet (No Login Required)](https://img.shields.io/badge/Google%20Sheets-Open%20Live%20Sheet%20(No%20Login%20Required)%20%E2%86%97-16a34a?logo=googlesheets&logoColor=white)](https://docs.google.com/spreadsheets/d/1kkaWyMC0lOvZ6igUan5KPSc-1A_bhtegYbSsZIsVs0o/edit?usp=sharing)
+
+> ### 📊 **[Open Live Google Sheet (No Login Required) ↗](https://docs.google.com/spreadsheets/d/1kkaWyMC0lOvZ6igUan5KPSc-1A_bhtegYbSsZIsVs0o/edit?usp=sharing)** &nbsp;|&nbsp; **[Make a Copy ↗](https://docs.google.com/spreadsheets/d/1kkaWyMC0lOvZ6igUan5KPSc-1A_bhtegYbSsZIsVs0o/copy)**
+> Instant anonymous read-only access (0 login wall, 0 `#REF!`, auto-synced): **5 Tabs · 1,121 live formulas · 535 SEC `10-K`/`20-F` deep footnotes · 498 S&P 500 5Y summaries & annual SEC EDGAR audit trail**.
 
 Open, audited **Full S&P 500 SEC EDGAR `10-K` / `20-F`** dataset (**498 CIK-deduplicated USD `10-K` constituents · 2,476 annual SEC filings · 11 GICS sector medians · 535-issuer Deep Footnote Forensics with 1,815 verbatim SEC substring citations**) comparing **Cash Buybacks, Stock-Based Compensation (SBC), RSU Tax Withholdings, Remaining Buyback Authorizations, Accelerated Share Repurchases (ASR), Hidden Warrant / M&A Overhang, Cover-Page vs. Weighted-Average Diluted Shares, and SBC-Adjusted Free Cash Flow (`FCF - SBC`)**, shipped in **RFC-4180 CSV + Snappy Apache Parquet** alongside a **1,121-formula multi-tab Excel/Google Sheets workbook**, live `=IMPORTDATA` feeds, runnable DuckDB / Python / MCP scripts, and a curated SEC EDGAR & capital-allocation library.
 
@@ -50,8 +54,10 @@ Open, audited **Full S&P 500 SEC EDGAR `10-K` / `20-F`** dataset (**498 CIK-dedu
 
 ## Quick Start: Google Sheets, Python & DuckDB
 
-### 1. Google Sheets (`=IMPORTDATA` — Zero Setup, Pure Values)
-Paste into cell `A1` of any Google Sheet (`sheets.new`) for all **498 S&P 500 constituents**:
+### 1. Google Sheets (Instant Live Sheet or `=IMPORTDATA`)
+Open the pre-built, auto-synced 5-tab workbook directly with zero login: **[Open Live Google Sheet (No Login Required) ↗](https://docs.google.com/spreadsheets/d/1kkaWyMC0lOvZ6igUan5KPSc-1A_bhtegYbSsZIsVs0o/edit?usp=sharing)** · **[Make a Copy ↗](https://docs.google.com/spreadsheets/d/1kkaWyMC0lOvZ6igUan5KPSc-1A_bhtegYbSsZIsVs0o/copy)**
+
+Or paste into cell `A1` of any Google Sheet (`sheets.new`) for all **498 S&P 500 constituents**:
 
 ```excel
 =IMPORTDATA("https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/sp500-full-5y-summary.csv")

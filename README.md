@@ -4,12 +4,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Coverage: 498 S&P 500 | 2,476 SEC 10-K Rows](https://img.shields.io/badge/Coverage-498%20S%26P%20500%20%7C%202%2C476%2010--K%20Rows-green.svg)](data/sp500-full-5y-summary.csv)
 [![10-K Footnotes: 535 Issuers | 1,815 Verbatim SEC Quotes](https://img.shields.io/badge/10--K%20Footnotes-535%20Issuers%20%7C%20100%25%20SEC%20Verbatim-0ea5e9.svg)](data/sp500_10k_footnotes_latest.csv)
+[![Share-Count Bridge: 528 Issuers | 1,505 1Y-5Y Waterfalls (0-Error)](https://img.shields.io/badge/Share--Count%20Bridge-528%20Issuers%20%7C%201%2C505%20Rows%20(0--Error)-7c3aed.svg)](data/sp500-share-count-bridge.csv)
 [![Open Live Google Sheet (No Login Required)](https://img.shields.io/badge/Google%20Sheets-Open%20Live%20Sheet%20(No%20Login%20Required)%20%E2%86%97-16a34a?logo=googlesheets&logoColor=white)](https://docs.google.com/spreadsheets/d/1kkaWyMC0lOvZ6igUan5KPSc-1A_bhtegYbSsZIsVs0o/edit?usp=sharing)
 
 > ### 📊 **[Open Live Google Sheet (No Login Required) ↗](https://docs.google.com/spreadsheets/d/1kkaWyMC0lOvZ6igUan5KPSc-1A_bhtegYbSsZIsVs0o/edit?usp=sharing)** &nbsp;|&nbsp; **[Make a Copy ↗](https://docs.google.com/spreadsheets/d/1kkaWyMC0lOvZ6igUan5KPSc-1A_bhtegYbSsZIsVs0o/copy)**
-> Instant anonymous read-only access (0 login wall, 0 `#REF!`, auto-synced): **5 Tabs · 1,121 live formulas · 535 SEC `10-K`/`20-F` deep footnotes · 498 S&P 500 5Y summaries & annual SEC EDGAR audit trail**.
+> Instant anonymous read-only access (0 login wall, 0 `#REF!`, auto-synced): **6 Tabs · 1,121 live formulas · 1,505-row 1Y/3Y/5Y Share-Count Bridge Waterfall · 535 SEC `10-K`/`20-F` deep footnotes · 498 S&P 500 5Y summaries & annual SEC EDGAR audit trail**.
 
-Open, audited **Full S&P 500 SEC EDGAR `10-K` / `20-F`** dataset (**498 CIK-deduplicated USD `10-K` constituents · 2,476 annual SEC filings · 11 GICS sector medians · 535-issuer Deep Footnote Forensics with 1,815 verbatim SEC substring citations**) comparing **Cash Buybacks, Stock-Based Compensation (SBC), RSU Tax Withholdings, Remaining Buyback Authorizations, Accelerated Share Repurchases (ASR), Hidden Warrant / M&A Overhang, Cover-Page vs. Weighted-Average Diluted Shares, and SBC-Adjusted Free Cash Flow (`FCF - SBC`)**, shipped in **RFC-4180 CSV + Snappy Apache Parquet** alongside a **1,121-formula multi-tab Excel/Google Sheets workbook**, live `=IMPORTDATA` feeds, runnable DuckDB / Python / MCP scripts, and a curated SEC EDGAR & capital-allocation library.
+Open, audited **Full S&P 500 SEC EDGAR `10-K` / `20-F`** dataset (**498 CIK-deduplicated USD `10-K` constituents · 2,476 annual SEC filings · 11 GICS sector medians · 535-issuer Deep Footnote Forensics with 1,815 verbatim SEC substring citations · 528-issuer / 1,505-row 1Y/3Y/5Y Share-Count Bridge Waterfall**) comparing **Cash Buybacks, Stock-Based Compensation (SBC), RSU Tax Withholdings, Remaining Buyback Authorizations, Accelerated Share Repurchases (ASR), Hidden Warrant / M&A Overhang, Exact `unit=shares` Beginning-to-Ending Share Reconciliations, Cover-Page vs. Weighted-Average Diluted Shares, and SBC-Adjusted Free Cash Flow (`FCF - SBC`)**, shipped in **RFC-4180 CSV + Snappy Apache Parquet** alongside a **1,121-formula multi-tab Excel/Google Sheets workbook**, live `=IMPORTDATA` feeds, runnable DuckDB / Python / MCP scripts, and a curated SEC EDGAR & capital-allocation library.
 
 - **Live Screener & 10,400+ SEC Company Audits**: [https://weightedshares.com](https://weightedshares.com)
 - **SEC Accounting Guardrails & Methodology**: [https://weightedshares.com/methodology](https://weightedshares.com/methodology)
@@ -25,6 +26,7 @@ Open, audited **Full S&P 500 SEC EDGAR `10-K` / `20-F`** dataset (**498 CIK-dedu
 
 - [Dataset Catalog (CSV, Parquet & 1,121-Formula Workbook)](#dataset-catalog-csv-parquet--1121-formula-workbook)
 - [Quick Start: Google Sheets, Python & DuckDB](#quick-start-google-sheets-python--duckdb)
+- [Exact Share-Count Bridge Waterfall (528 Issuers · 1,505 1Y/3Y/5Y SEC Reconciliations)](#exact-share-count-bridge-waterfall-528-issuers--1505-1y3y5y-sec-reconciliations)
 - [Remaining Buyback Authorization, ASR, RSU Tax Policy & Hidden Warrant / M&A Overhang](#remaining-buyback-authorization-asr-rsu-tax-policy--hidden-warrant--ma-overhang)
 - [Live Audited 498 S&P 500 Sector Medians & Leaderboards](#live-audited-498-sp-500-sector-medians--leaderboards)
 - [The 7 Hard SEC Accounting Iron Laws Enforced](#the-7-hard-sec-accounting-iron-laws-enforced)
@@ -47,7 +49,8 @@ Open, audited **Full S&P 500 SEC EDGAR `10-K` / `20-F`** dataset (**498 CIK-dedu
 | [`data/sp500-151-flagship-summary.csv`](data/sp500-151-flagship-summary.csv) | RFC-4180 CSV | **142 / 151 flagship** | Covered WeightedShares flagship roster (`130` S&P 500 + `12` non-S&P 500 USD `10-K` tech issuers) in unified schema |
 | [`data/latest-top50-summary.csv`](data/latest-top50-summary.csv) | RFC-4180 CSV | **Top 50 roster** | Top 50 workbook roster in exact unified canonical summary schema |
 | [`data/annual-ledger-top50.csv`](data/annual-ledger-top50.csv) | RFC-4180 CSV | **250 annual rows** | Top 50 annual SEC `10-K` audit trail in exact unified annual ledger schema |
-| [`data/sp500_10k_footnotes_latest.csv`](data/sp500_10k_footnotes_latest.csv) | RFC-4180 CSV | **535 issuers** (20 cols) | **NEW (`v1.2.0`)**: SEC `10-K` (524) & `20-F` (11) deep footnote forensics — remaining buyback authorizations (`$1.69T` across 390 issuers), ASR contracts (48), RSU tax folding policy (`124 folded` / `232 separate`), hidden warrant & M&A overhang notes (200), anti-dilutive excluded shares (345), and `1,815/1,815` verbatim SEC substring quotes |
+| [`data/sp500-share-count-bridge.csv`](data/sp500-share-count-bridge.csv) | RFC-4180 CSV (`CC BY 4.0`) | **528 issuers · 1,505 rows** (29 cols) | **NEW (`v1.3.0`)**: Exact `unit=shares` beginning-to-ending Share-Count Bridge across `1Y`/`3Y`/`5Y` windows (`1,015` full `waterfall` + `490` `net_movement_fallback`, **100% zero-error accounting identity**, exact XBRL tags & SEC accession URLs) |
+| [`data/sp500_10k_footnotes_latest.csv`](data/sp500_10k_footnotes_latest.csv) | RFC-4180 CSV | **535 issuers** (20 cols) | (`v1.2.0`) SEC `10-K` (524) & `20-F` (11) deep footnote forensics — remaining buyback authorizations (`$1.69T` across 390 issuers), ASR contracts (48), RSU tax folding policy (`124 folded` / `232 separate`), hidden warrant & M&A overhang notes (200), anti-dilutive excluded shares (345), and `1,815/1,815` verbatim SEC substring quotes |
 | [`workbook/weightedshares-sp500-top50-dilution.xlsx`](workbook/weightedshares-sp500-top50-dilution.xlsx) | OOXML `.xlsx` | **3 tabs · 1,121 formulas** | Interactive Excel/Google Sheets workbook (`Summary_5Y_Top50`, `Annual_SEC_Audit_Trail`, `Custom_Ticker_Calculator` + [`workbook/README.md`](workbook/README.md)) |
 
 ---
@@ -55,12 +58,18 @@ Open, audited **Full S&P 500 SEC EDGAR `10-K` / `20-F`** dataset (**498 CIK-dedu
 ## Quick Start: Google Sheets, Python & DuckDB
 
 ### 1. Google Sheets (Instant Live Sheet or `=IMPORTDATA`)
-Open the pre-built, auto-synced 5-tab workbook directly with zero login: **[Open Live Google Sheet (No Login Required) ↗](https://docs.google.com/spreadsheets/d/1kkaWyMC0lOvZ6igUan5KPSc-1A_bhtegYbSsZIsVs0o/edit?usp=sharing)** · **[Make a Copy ↗](https://docs.google.com/spreadsheets/d/1kkaWyMC0lOvZ6igUan5KPSc-1A_bhtegYbSsZIsVs0o/copy)**
+Open the pre-built, auto-synced 6-tab workbook directly with zero login: **[Open Live Google Sheet (No Login Required) ↗](https://docs.google.com/spreadsheets/d/1kkaWyMC0lOvZ6igUan5KPSc-1A_bhtegYbSsZIsVs0o/edit?usp=sharing)** · **[Make a Copy ↗](https://docs.google.com/spreadsheets/d/1kkaWyMC0lOvZ6igUan5KPSc-1A_bhtegYbSsZIsVs0o/copy)**
 
 Or paste into cell `A1` of any Google Sheet (`sheets.new`) for all **498 S&P 500 constituents**:
 
 ```excel
 =IMPORTDATA("https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/sp500-full-5y-summary.csv")
+```
+
+Pull the **1,505-Row 1Y/3Y/5Y Share-Count Bridge Waterfall** (`528` S&P 500 & flagship issuers, strict `unit=shares`, zero-error accounting identity):
+
+```excel
+=IMPORTDATA("https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/sp500-share-count-bridge.csv")
 ```
 
 Pull all **11 GICS sector medians** into a second tab:
@@ -101,6 +110,81 @@ WHERE true_fcf_status = 'STANDARD_FCF' AND diluted_interval_count >= 4
 ORDER BY diluted_change_pct ASC
 LIMIT 15;
 ```
+
+---
+
+## Exact Share-Count Bridge Waterfall (528 Issuers · 1,505 1Y/3Y/5Y SEC Reconciliations)
+
+Dollar buybacks and GAAP SBC expenses cannot be added to or subtracted from share counts directly. [`data/sp500-share-count-bridge.csv`](data/sp500-share-count-bridge.csv) (`v1.3.0`, licensed `CC BY 4.0`) reconciles **actual share counts strictly in `unit=shares`** across **528 S&P 500 & flagship issuers** (**1,505 rows** spanning `1Y`, `3Y`, and `5Y` windows) using SEC EDGAR XBRL tags, accession numbers, and direct filing links — with **1,505/1,505 (`100%`) zero-error accounting identity**:
+
+```text
+Beginning Shares
+  + SBC Issuances (shares)
+  + Other Issuances (shares)
+  − Repurchases Retired (shares)
+  − RSU Tax Surrenders (shares)
+  + Other / Unexplained Delta (shares)
+= Ending Shares   (exact to 0 shares across all 1,505 rows)
+```
+
+### Share-Count Bridge Coverage Breakdown
+
+| Dimension | Coverage | Details |
+|---|---|---|
+| **Unique Issuers & Total Rows** | **528 issuers · 1,505 rows** | S&P 500 & WeightedShares flagship universe (`528` `latest1y` [1Y], `510` `multi3y` [488 3Y + 22 2Y], `467` `multi5y` [427 5Y + 40 4Y]) |
+| **Bridge Mode (`mode`)** | **1,015** `waterfall` · **490** `net_movement_fallback` | Full SEC component decomposition whenever XBRL share-flow tags exist; transparent fallback when an issuer omits share-unit flow tags |
+| **Share Basis (`basis`)** | **782** `period_end_basic` · **487** `weighted_average_diluted` · **236** `cover_page_basic` | Basis is locked identically between beginning and ending dates — never mixing cover-page shares with weighted-average diluted shares |
+| **SEC Component Coverage** | **584** repurchases retired · **678** SBC share issuances · **59** RSU tax surrenders · **47** other issuances | Every populated flow preserves its exact XBRL tag (`repurchases_xbrl_tag`, `sbc_xbrl_tag`, `rsu_tax_xbrl_tag`) and SEC EDGAR accession URL |
+| **Exact Zero-Unexplained Waterfalls** | **44** rows (e.g., `MSFT`, `QCOM`, `HD`, `CI`, `CB`) | Rows where SEC XBRL share-flow tags alone reconcile `Beginning → Ending` with **`0` unexplained shares** |
+
+### Selected Multi-Year Share-Count Bridge Highlights (Strict `unit=shares`)
+
+_Historical SEC EDGAR share-count reconciliations only — not investment advice. `Other / Unexplained` captures corporate actions, treasury-stock reissuances, M&A equity consideration, or un-tagged share movements needed to close the exact identity._
+
+| Ticker | Company | Window | Basis | Beginning | + SBC Iss. | + Other Iss. | − Buybacks Ret. | − RSU Tax Surr. | Other / Unexp. | Ending | Net Chg |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [**AAPL**](https://weightedshares.com/companies/aapl) | Apple Inc. | `2021-2026` (5Y) | `period_end_basic` | 16.43B | +0 | +0 | -2.24B | -0 | +343.5M | 14.53B | -11.53% |
+| [**MSFT**](https://weightedshares.com/companies/msft) | Microsoft | `2021-2026` (5Y) | `period_end_basic` | 7.52B | +171.0M | +0 | -263.0M | -0 | 0 | 7.43B | -1.22% |
+| [**MPC**](https://weightedshares.com/companies/mpc) | Marathon Petroleum | `2020-2025` (5Y) | `cover_page_basic` | 651.3M | +0 | +0 | -370.0M | -0 | +13.5M | 294.7M | -54.74% |
+| [**XOM**](https://weightedshares.com/companies/xom) | ExxonMobil | `2020-2025` (5Y) | `period_end_basic` | 4.23B | +0 | +591.0M | -684.0M | -0 | +39.0M | 4.18B | -1.28% |
+| [**MS**](https://weightedshares.com/companies/ms) | Morgan Stanley | `2020-2025` (5Y) | `period_end_basic` | 1.81B | +118.0M | +0 | -414.0M | -0 | +68.8M | 1.58B | -12.55% |
+| [**AIG**](https://weightedshares.com/companies/aig) | American International Group | `2020-2025` (5Y) | `period_end_basic` | 861.6M | +25.7M | +0 | -353.0M | -0 | +4.0M | 538.2M | -37.53% |
+| [**QCOM**](https://weightedshares.com/companies/qcom) | Qualcomm | `2021-2026` (5Y) | `period_end_basic` | 1.13B | +122.0M | +0 | -175.0M | -0 | 0 | 1.07B | -4.71% |
+| [**PLTR**](https://weightedshares.com/companies/pltr) | Palantir Technologies | `2021-2025` (4Y) | `period_end_basic` | 2.03B | +190.8M | +0 | -0 | -0 | +172.9M | 2.39B | +17.94% |
+| [**NRG**](https://weightedshares.com/companies/nrg) | NRG Energy | `2020-2025` (5Y) | `period_end_basic` | 244.2M | +14.5K | +4.0M | -60.2M | -37.0M | +39.3M | 190.4M | -22.05% |
+| [**HD**](https://weightedshares.com/companies/hd) | Home Depot (The) | `2020-2025` (5Y) | `period_end_basic` | 1.08B | +13.0M | +0 | -94.0M | -0 | 0 | 996.0M | -7.52% |
+
+### Direct Google Sheets & Python Usage
+
+Load all 1,505 Share-Count Bridge rows directly into Google Sheets (`sheets.new`, cell `A1`), or view them immediately in the **`Live_Share_Count_Bridge`** tab of the **[Live Google Sheet ↗](https://docs.google.com/spreadsheets/d/1kkaWyMC0lOvZ6igUan5KPSc-1A_bhtegYbSsZIsVs0o/edit?usp=sharing)**:
+
+```excel
+=IMPORTDATA("https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/sp500-share-count-bridge.csv")
+```
+
+Verify the zero-error share-count accounting identity across all 1,505 rows in Python:
+
+```python
+import pandas as pd
+
+bridge = pd.read_csv(
+    "https://raw.githubusercontent.com/weightedshares/sp500-buybacks-sbc-open-dataset/main/data/sp500-share-count-bridge.csv"
+)
+calc_end = (
+    bridge["beginning_shares"]
+    + bridge["sbc_issuances_shares"]
+    + bridge["other_issuances_shares"]
+    - bridge["repurchases_retired_shares"]
+    - bridge["rsu_tax_surrenders_shares"]
+    + bridge["other_unexplained_delta_shares"]
+)
+assert (calc_end - bridge["ending_shares"]).abs().max() == 0
+print(bridge[bridge["window_key"] == "multi5y"].nsmallest(10, "net_change_pct")[
+    ["ticker", "start_fy", "end_fy", "beginning_shares", "repurchases_retired_shares", "ending_shares", "net_change_pct"]
+])
+```
+
+_Interactive 1Y / 3Y / 5Y Share-Count Bridge waterfalls with XBRL tag drawers are live on every covered company page (`https://weightedshares.com/companies/<ticker>`)._
 
 ---
 
@@ -173,7 +257,7 @@ _Every issuer's full footnote breakdown, verbatim SEC quote cards, and EDGAR fil
 ## Live Audited 498 S&P 500 Sector Medians & Leaderboards
 
 <!-- AUTO-LEADERBOARD:START -->
-> **Last Weekly Verification (UTC)**: `2026-12-08T00:04:25.800Z` · **Live SEC EDGAR Engine**: `healthy` (151 flagship issuers synced live, 7,691 annual SEC rows, 21,786 Form 4 rows, latest sync `2026-12-08T00:00:17.058Z`) · **MCP Endpoint**: online (5 tools)
+> **Last Weekly Verification (UTC)**: `2026-12-08T09:47:41.751Z` · **Live SEC EDGAR Engine**: `healthy` (151 flagship issuers synced live, 7,691 annual SEC rows, 21,806 Form 4 rows, latest sync `2026-12-08T09:30:09.865Z`) · **MCP Endpoint**: online (5 tools)
 > **Single-Window Open Release (`v1.1.0`)**: **498 S&P 500 USD `10-K` constituents** (2,476 annual SEC filing rows · 385 Standard FCF / 81 Financial-REIT `N/A`) — **100% cross-file parity (`< 1e-9`)** verified across `sp500-full-5y-summary.csv/.parquet`, `sp500-151-flagship-summary.csv`, `latest-top50-summary.csv`, and the 1,121-formula `.xlsx` workbook.
 
 ### 1. S&P 500 GICS Sector Medians (All 11 Sectors · 498 Constituents)
@@ -326,4 +410,4 @@ Available read-only MCP tools:
 
 Pull requests adding verified SEC EDGAR open-source tools, primary-source accounting literature, or audit improvements are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE). `data/sp500-share-count-bridge.csv` additionally carries per-row `CC BY 4.0` open-data attribution metadata.

@@ -13,6 +13,7 @@
  *      - data/latest-top50-summary.csv                  (50 workbook roster, unified schema)
  *      - data/annual-ledger-top50.csv                   (250 Top 50 annual SEC 10-K rows)
  *      - data/sp500_10k_footnotes_latest.csv            (535-company SEC 10-K/20-F deep footnote forensics)
+ *      - data/sp500-share-count-bridge.csv              (528-issuer / 1,505-row 1Y-5Y unit=shares reconciliation bridge)
  * 3. Enforces hard cross-file parity (< 1e-9) and Financial/REIT N/A accounting invariants.
  * 4. Refreshes data/live-health-snapshot.json and the AUTO-LEADERBOARD block in README.md
  *    (11 GICS Sector Medians + Top 10 S&P 500 Net Cannibals + Top 10 S&P 500 Net Diluters).
@@ -223,6 +224,63 @@ function verifyFootnotesDataset(footnoteRows, footnoteRaw) {
   }
 }
 
+function verifyShareCountBridgeDataset(bridgeRows, bridgeRaw) {
+  if (bridgeRows.length < 1500) {
+    throw new Error(`Expected >= 1500 rows in sp500-share-count-bridge.csv, found ${bridgeRows.length}`);
+  }
+  if (bridgeRaw.includes("utm_")) {
+    throw new Error("SEC dataset hygiene violation: utm_ parameter detected in sp500-share-count-bridge.csv");
+  }
+  const seenKeys = new Set();
+  const tickers = new Set();
+  for (const r of bridgeRows) {
+    if (!r.ticker || !r.window_key) {
+      throw new Error("Missing ticker or window_key in sp500-share-count-bridge.csv");
+    }
+    const key = `${r.ticker}|${r.window_key}`;
+    if (seenKeys.has(key)) {
+      throw new Error(`Duplicate (ticker, window_key) ${key} in sp500-share-count-bridge.csv`);
+    }
+    seenKeys.add(key);
+    tickers.add(r.ticker);
+    if (r.identity_verified !== "true") {
+      throw new Error(`Unverified bridge identity for ${key}: ${r.identity_verified}`);
+    }
+    if (!r.latest_sec_accession || !r.latest_sec_filing_url) {
+      throw new Error(`Missing SEC accession or filing URL for ${key} in sp500-share-count-bridge.csv`);
+    }
+    const beg = Number(r.beginning_shares);
+    const sbc = Number(r.sbc_issuances_shares);
+    const oth = Number(r.other_issuances_shares);
+    const rep = Number(r.repurchases_retired_shares);
+    const rsu = Number(r.rsu_tax_surrenders_shares);
+    const unexp = Number(r.other_unexplained_delta_shares);
+    const end = Number(r.ending_shares);
+    const net = Number(r.net_change_shares);
+    if (![beg, sbc, oth, rep, rsu, unexp, end, net].every(Number.isFinite)) {
+      throw new Error(`Non-finite share count in sp500-share-count-bridge.csv for ${key}`);
+    }
+    if (beg <= 0 || end <= 0 || sbc < 0 || oth < 0 || rep < 0 || rsu < 0) {
+      throw new Error(`Invalid share component sign in sp500-share-count-bridge.csv for ${key}`);
+    }
+    const calcEnd = beg + sbc + oth - rep - rsu + unexp;
+    const calcNet = end - beg;
+    if (Math.abs(calcEnd - end) > 0.5 || Math.abs(calcNet - net) > 0.5) {
+      throw new Error(`Zero-error accounting identity failed for ${key}: calcEnd=${calcEnd} vs end=${end}`);
+    }
+  }
+  if (tickers.size < 520) {
+    throw new Error(`Expected >= 520 unique issuers in sp500-share-count-bridge.csv, found ${tickers.size}`);
+  }
+  return {
+    uniqueIssuers: tickers.size,
+    waterfallRows: bridgeRows.filter((r) => r.mode === "waterfall").length,
+    exactZeroUnexplainedRows: bridgeRows.filter(
+      (r) => r.mode === "waterfall" && Number(r.other_unexplained_delta_shares) === 0
+    ).length,
+  };
+}
+
 function summarizeAttribution(r) {
   const parts = [];
   if (r.ma_event_note) {
@@ -348,9 +406,13 @@ async function main() {
   const footnotePath = path.join(DATA_DIR, "sp500_10k_footnotes_latest.csv");
   const footnoteRaw = fs.readFileSync(footnotePath, "utf8");
   const footnoteRows = loadCsvObjects(footnotePath);
+  const bridgePath = path.join(DATA_DIR, "sp500-share-count-bridge.csv");
+  const bridgeRaw = fs.readFileSync(bridgePath, "utf8");
+  const bridgeRows = loadCsvObjects(bridgePath);
 
   verifyCrossFileParity(fullRows, flagshipRows, top50Rows, sectorRows);
   verifyFootnotesDataset(footnoteRows, footnoteRaw);
+  const bridgeStats = verifyShareCountBridgeDataset(bridgeRows, bridgeRaw);
 
   const footnotesPositiveAuth = footnoteRows.filter((r) => Number(r.remaining_auth_usd) > 0).length;
   const footnotesAsrCount = footnoteRows.filter((r) => r.has_asr === "true").length;
@@ -359,7 +421,7 @@ async function main() {
   const verifiedAt = new Date().toISOString();
   const healthSnapshot = {
     verifiedAt,
-    releaseVersion: "1.2.0",
+    releaseVersion: "1.3.0",
     healthEndpoint: HEALTH_URL,
     serviceStatus: health.status,
     syncedCompanies: health.syncedCompanies,
@@ -377,6 +439,10 @@ async function main() {
       sp500FootnotesPositiveAuth: footnotesPositiveAuth,
       sp500FootnotesAsrCount: footnotesAsrCount,
       sp500FootnotesRsuFoldedCount: footnotesRsuFoldedCount,
+      sp500ShareCountBridgeRows: bridgeRows.length,
+      sp500ShareCountBridgeIssuers: bridgeStats.uniqueIssuers,
+      sp500ShareCountBridgeWaterfallRows: bridgeStats.waterfallRows,
+      sp500ShareCountBridgeExactZeroUnexplained: bridgeStats.exactZeroUnexplainedRows,
       crossFileParityVerified: true,
     },
     methodologyUrl: "https://weightedshares.com/methodology",
@@ -391,7 +457,7 @@ async function main() {
   updateReadme(mdBlock);
 
   console.log(
-    `Verified WeightedShares v1.2.0 parity: ${fullRows.length} S&P 500 issuers (${annualLines} annual rows), ${sectorRows.length} GICS sectors, ${flagshipRows.length} flagship rows, ${top50Rows.length} Top 50 rows, ${footnoteRows.length} verified 10-K/20-F footnote issuers (${footnotesPositiveAuth} active auths, ${footnotesAsrCount} ASRs, ${footnotesRsuFoldedCount} RSU-folded); live DB healthy (${health.syncedCompanies} flagship issuers).`
+    `Verified WeightedShares v1.3.0 parity: ${fullRows.length} S&P 500 issuers (${annualLines} annual rows), ${sectorRows.length} GICS sectors, ${flagshipRows.length} flagship rows, ${top50Rows.length} Top 50 rows, ${footnoteRows.length} verified 10-K/20-F footnote issuers (${footnotesPositiveAuth} active auths, ${footnotesAsrCount} ASRs, ${footnotesRsuFoldedCount} RSU-folded), ${bridgeRows.length} share-count bridge rows (${bridgeStats.uniqueIssuers} issuers, ${bridgeStats.waterfallRows} waterfalls, 0 identity errors); live DB healthy (${health.syncedCompanies} flagship issuers).`
   );
 }
 

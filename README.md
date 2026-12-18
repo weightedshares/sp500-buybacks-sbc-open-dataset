@@ -1,5 +1,7 @@
 # S&P 500 Buybacks vs. SBC & Dilution Open Dataset (498 USD 10-K Constituents · CSV & Parquet)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-weightedshares-sp500-buybacks-sbc-open-dataset-6f044ddf/badge.svg)](https://www.tensorblock.co/mcp/servers/github-weightedshares-sp500-buybacks-sbc-open-dataset-6f044ddf)
+
 [![Weekly SEC Sync](https://github.com/weightedshares/sp500-buybacks-sbc-open-dataset/actions/workflows/weekly-sec-sync.yml/badge.svg)](https://github.com/weightedshares/sp500-buybacks-sbc-open-dataset/actions/workflows/weekly-sec-sync.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Coverage: 498 S&P 500 | 2,476 SEC 10-K Rows](https://img.shields.io/badge/Coverage-498%20S%26P%20500%20%7C%202%2C476%2010--K%20Rows-green.svg)](data/sp500-full-5y-summary.csv)
